@@ -1,123 +1,100 @@
-# VIGILIA — Mini-Fábrica UNS (Unified Namespace)
+# VIGILIA
 
-Ecossistema de integração OT/IT simulado, 100% conteinerizado em **Docker Compose**, projetado sob padrões industriais (**ISA-95**, **OPC UA** e **MQTT Sparkplug B**) com segmentação de rede inspirada no modelo **Purdue / IEC 62443**.
+OT/IT manufacturing telemetry ecosystem implementing a **Unified Namespace (UNS)** with **ISA-95**, **OPC UA (IEC 62541)**, **MQTT Sparkplug B (Protobuf)**, **OEE (ISO 22400)**, and **predictive anomaly detection**.
 
-> **Status:** Em concepção / planejamento de arquitetura  
-> **Padrões de referência:** ISA-95 (IEC 62264) · OPC UA (IEC 62541) · MQTT Sparkplug B (Eclipse Sparkplug 3.0 / ISO/IEC 20922) · Purdue / IEC 62443
+## Architecture
 
----
+```mermaid
+flowchart LR
+    subgraph OT["Level 1/2 — OT (OPC UA)"]
+        P["press_01 (:4840)"]
+        C["cnc_01 (:4841)"]
+        V["conveyor_01 (:4842)"]
+        R["robot_01 (:4843)"]
+    end
 
-## Visão Geral
+    subgraph EDGE["Edge Layer (OPC UA → Sparkplug B Protobuf)"]
+        GW1["line_01_gw"]
+        GW2["line_02_gw"]
+    end
 
-O **VIGILIA** implementa uma **Mini-Fábrica baseada em Unified Namespace (UNS)** para integrar três máquinas virtuais (**Prensa**, **CNC** e **Esteira**) a um historiador de séries temporais e a uma interface de supervisão em tempo real.
+    subgraph UNS["UNS Broker"]
+        MQ["MQTT (spBv1.0/viraldi_stamping/#)"]
+    end
 
-Em vez de acoplamento ponto a ponto entre cada sistema e cada máquina, todos os dados convergem para um **broker MQTT** central organizado hierarquicamente segundo a **ISA-95**, utilizando **Sparkplug B** para descoberta automática de tags, padronização de payloads e gerenciamento de estado (`ONLINE` / `OFFLINE`).
+    subgraph IT["Level 3/4 — IT"]
+        HI["Historian Ingestor"]
+        DB[("vigilia_historian.db")]
+        OEE["OEE Engine (A×P×Q)"]
+        ML["Anomaly & What-If ML"]
+        DASH["FastAPI HUD (:8000)"]
+    end
 
----
-
-## Objetivos & Critérios de Aceite
-
-- **Simulação de Chão de Fábrica (OT):** 3 ativos virtuais em Python (`asyncua`) expondo variáveis operacionais (`status`, `good_parts`, `bad_parts`, `temperature_c`, `vibration_mm_s`, `cycle_time_ms`) via **OPC UA**.
-- **Convergência de Protocolo (Edge):** Gateway responsável por ler os servidores OPC UA e publicar no broker central no padrão **MQTT Sparkplug B**.
-- **Resiliência e Estado:** Suporte a **Birth / Death Certificates** (`NBIRTH`, `DBIRTH`, `NDEATH`, `DDEATH`) — ao derrubar o container de uma máquina ou do gateway, o ativo deve ser marcado como `OFFLINE` automaticamente em menos de **10 segundos**.
-- **Persistência (Historiador):** Armazenamento de séries temporais em banco dedicado preservando o contexto hierárquico da máquina.
-- **Supervisão:** Interface em **Dark Mode** (com alternância para Light Mode) exibindo status em tempo real, métricas de produção e histórico recente.
-- **Reprodutibilidade:** Subida completa do ambiente com um único comando:
-  ```bash
-  docker compose up --build
-  ```
-
----
-
-## Arquitetura e Stack Tecnológica
-
-| Camada | Componente | Tecnologia / Protocolo | Função |
-| :--- | :--- | :--- | :--- |
-| **Nível 1/2 (OT)** | Simuladores de Máquina (×3) | Python + `asyncua` (OPC UA) | Simula ciclo produtivo, falhas aleatórias e variáveis físicas. |
-| **Edge / Gateway** | Coletor / Conversor | Python (`paho-mqtt` + `asyncua`) ou Node-RED | Lê tags via OPC UA e publica no formato Sparkplug B no broker. |
-| **UNS (Broker)** | Broker Central | Eclipse Mosquitto 2.x | Roteador central de eventos com autenticação e *Keep Alive*. |
-| **Historiador (IT)** | Banco de Séries Temporais | InfluxDB 2.x *ou* TimescaleDB (PostgreSQL) *(a definir)* | Grava histórico de telemetria e transições de estado. |
-| **Supervisão (IT)** | Dashboard / SCADA Web | Grafana *ou* FastAPI + Web/JS *(a definir)* | Exibe status da planta, alarmes e gráficos históricos. |
-| **Infraestrutura** | Orquestração | Docker & Docker Compose | Isola redes (`ot_net` e `it_net`), volumes e facilita o deploy. |
-
-### Segmentação de Rede (Purdue / IEC 62443)
-
-- **`ot_net`:** Rede isolada para os simuladores OPC UA e o Edge Gateway.
-- **`it_net`:** Rede isolada para o Broker MQTT, Historiador e Dashboard.
-- O Dashboard **não** acessa os servidores OPC UA diretamente.
-
----
-
-## Árvore de Tópicos (ISA-95 + Sparkplug B)
-
-```text
-spBv1.0/{group_id}/{message_type}/{edge_node_id}/{device_id}
+    P & C --> GW1
+    V & R --> GW2
+    GW1 & GW2 -- "NBIRTH / DBIRTH / DDATA / DDEATH / NDEATH" --> MQ
+    MQ --> HI --> DB
+    DB --> OEE & ML & DASH
+    OEE & ML --> DASH
 ```
 
-### Exemplo aplicado ao cenário
+## Topic & Namespace Schema
 
-- `group_id`: `weg_jaragua_estamparia` *(Enterprise + Site + Area)*
-- `edge_node_id`: `linha_01_gw` *(Line + Gateway)*
-- `device_id`: `prensa_01`, `cnc_01`, `esteira_01` *(Cell / Asset)*
-- `message_type`: `NBIRTH`, `NDEATH`, `DBIRTH`, `DDEATH`, `DDATA`, `DCMD`
+- **OPC UA Namespace:** `urn:viraldi:stamping:{device_id}`
+- **OPC UA Node Path:** `Objects/Viraldi/Stamping/Line01/{device_id}`
+- **Sparkplug B Topic:** `spBv1.0/viraldi_stamping/{message_type}/{edge_node_id}/{device_id}`
+- **Message Types:** `NBIRTH`, `NDEATH` (LWT), `DBIRTH`, `DDEATH`, `DDATA`
+- **Metrics:** `status`, `good_parts`, `bad_parts`, `temperature_c`, `vibration_mm_s`, `cycle_time_ms`
+- **Encoding:** Binary Protobuf wire format (`edge-gateway/sparkplug_codec.py`)
 
-### Payload mínimo esperado (`DDATA` / `DBIRTH`)
+## Modules
 
-- `timestamp` (UTC em milissegundos)
-- `metrics`:
-  - `status` (`RUN`, `IDLE`, `FAULT`)
-  - `good_parts` (Int — contador cumulativo)
-  - `bad_parts` (Int — contador cumulativo)
-  - `temperature_c` (Float)
-  - `vibration_mm_s` (Float)
-  - `cycle_time_ms` (Int)
+| Directory | Entrypoint | Function |
+| :--- | :--- | :--- |
+| `simulator/` | `machine_sim.py` | OPC UA server simulating `press_01`, `cnc_01`, `conveyor_01`, `robot_01`. |
+| `edge-gateway/` | `gateway.py` | Reads OPC UA tags and publishes Sparkplug B Protobuf payloads (`line_01_gw`, `line_02_gw`). |
+| `historian-ingestor/` | `ingestor.py` | Subscribes to `spBv1.0/viraldi_stamping/#`, decodes Protobuf, writes to SQLite (`telemetry`, `asset_events`). |
+| `oee-engine/` | `oee_calculator.py` | Computes `OEE = A × P × Q`, classifies downtime (`BREAKDOWN`, `NETWORK_PLC_LOSS`, `MICROSTOP`, `UNCLASSIFIED`), generates Pareto rankings. |
+| `ml-anomaly/` | `anomaly_detector.py` | Computes anomaly score (`0–100`), Z-score breakdown, and live What-If TTF horizon (`IsolationForest` with multivariate Z-score fallback). |
+| `dashboard/` | `app.py` | FastAPI backend and dark telemetry HUD serving Telemetry, OEE/ML, Digital Twin, and Gateway HMI tabs. |
 
-> *Caso a implementação inicial utilize JSON para depuração no MQTT Explorer, essa etapa será documentada como Fase 1 antes da migração para Protobuf binário.*
+## API Endpoints
 
----
+| Method | Path | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/overview` | Latest telemetry, last 40 samples per asset, and Sparkplug B state events. |
+| `GET` | `/api/v1/oee` | Per-asset OEE (`A`, `P`, `Q`), Pareto ranking, and downtime segments. |
+| `POST` | `/api/v1/downtime/{event_id}/classify` | Persists manual downtime reason override (`SETUP`, `MATERIAL_SHORTAGE`, `MAINTENANCE`, `ADJUSTMENT`). |
+| `GET` | `/api/v1/ml/anomaly` | Current anomaly score (`0–100`), severity, and feature Z-scores per asset. |
+| `POST` | `/api/v1/ml/predict` | Evaluates user-defined operating parameters against historical baseline and returns estimated TTF (`h`). |
 
-## Estrutura de Pastas Planejada
+## Run Commands
 
-```text
-VIGILIA/
-├── docker-compose.yml
-├── .env.example
-├── README.md
-├── docs/
-│   ├── arquitetura.png
-│   └── testes-falha.md
-├── mosquitto/
-│   └── config/
-│       └── mosquitto.conf
-├── simulator/
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── machine_sim.py
-├── edge-gateway/
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── gateway.py
-├── historian-ingestor/
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── ingestor.py
-└── dashboard/                    # Opcional (caso seja FastAPI + frontend próprio)
+```powershell
+# 1. Install dependencies
+pip install -r simulator\requirements.txt
+pip install -r edge-gateway\requirements.txt
+pip install -r dashboard\requirements.txt
+
+# 2. OPC UA Simulators
+python simulator\machine_sim.py --id press_01 --port 4840
+python simulator\machine_sim.py --id cnc_01 --port 4841
+python simulator\machine_sim.py --id conveyor_01 --port 4842
+python simulator\machine_sim.py --id robot_01 --port 4843
+
+# 3. Edge Gateways
+python edge-gateway\gateway.py --node line_01_gw --broker broker.hivemq.com --port 1883
+python edge-gateway\gateway.py --node line_02_gw --broker broker.hivemq.com --port 1883
+
+# 4. Historian Ingestor
+python historian-ingestor\ingestor.py --broker broker.hivemq.com --port 1883
+
+# 5. Dashboard (http://127.0.0.1:8000)
+python dashboard\app.py
 ```
 
----
+## Database Schema (`vigilia_historian.db`)
 
-## Roteiro de Implementação
-
-- [ ] **Fase 1 — Infraestrutura Base:** `mosquitto` + banco de séries temporais no `docker-compose.yml` com redes `ot_net` e `it_net`. Validar no MQTT Explorer.
-- [ ] **Fase 2 — Simulador OPC UA:** Container `simulator` com `prensa_01` primeiro, validado via UaExpert/script Python, depois escalado para `cnc_01` e `esteira_01`.
-- [ ] **Fase 3 — Edge Gateway (OPC UA → MQTT):** Publicação de `NBIRTH`/`DBIRTH`/`DDATA` com *LWT* configurado para `NDEATH`. Teste obrigatório de `docker stop`.
-- [ ] **Fase 4 — Historiador:** `historian-ingestor` assinando `spBv1.0/#` e gravando métricas no banco.
-- [ ] **Fase 5 — Dashboard & Polimento:** Visualização em Dark Mode (com Light Mode), documentação de testes de falha e evidências.
-
----
-
-## Decisões Pendentes Antes de Iniciar
-
-- **Historiador:** `InfluxDB 2.x` vs `TimescaleDB / PostgreSQL`
-- **Visualização:** `Grafana` vs `Dashboard próprio (FastAPI + HTML/JS Dark Mode)`
-- **Payload MQTT:** `Protobuf` (Sparkplug B estrito) vs `JSON` inicial para depuração
+- `telemetry`: `id`, `ts_utc`, `group_id`, `edge_node_id`, `device_id`, `status`, `good_parts`, `bad_parts`, `temperature_c`, `vibration_mm_s`, `cycle_time_ms`
+- `asset_events`: `id`, `ts_utc`, `group_id`, `edge_node_id`, `device_id`, `event_type`, `state`
+- `downtime_classifications`: `event_id`, `reason`, `classified_at`

@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIGILIA // UNS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #06080c;
+      --surface: rgba(13, 17, 25, 0.88);
+      --surface-solid: #0d1119;
+      --surface-2: rgba(20, 26, 39, 0.92);
+      --border: rgba(148, 163, 184, 0.12);
+      --border-strong: rgba(184, 255, 60, 0.35);
+      --text: #eef2f8;
+      --muted: #7688a4;
+      --accent: #b8ff3c;
+      --accent-soft: rgba(184, 255, 60, 0.10);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --cyan: #38bdf8;
+      --display: "Syne", "Plus Jakarta Sans", system-ui, sans-serif;
+      --sans: "Plus Jakarta Sans", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Topographic isoline & technical grid backdrop */
+    .topo-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+    .topo-bg svg { width: 100%; height: 100%; display: block; color: rgba(148, 163, 184, 0.12); }
+
+    /* Top HUD bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 28px;
+      background: rgba(6, 8, 12, 0.82);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--accent-soft);
+      display: grid;
+      place-items: center;
+    }
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: pulse 2.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.8); opacity: 0.55; }
+    }
+    .brand-name {
+      font-family: var(--display);
+      font-size: 1.08rem;
+      letter-spacing: 0.12em;
+      line-height: 1;
+    }
+    .brand-meta {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 3px;
+      letter-spacing: 0.04em;
+    }
+
+    .hud-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(18, 23, 34, 0.85);
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #06080c;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+    .hud-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .hud-pill strong { color: var(--text); }
+
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 28px 48px;
+    }
+
+    .tab-panel { display: none; animation: rise 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Asset selector strip */
+    .strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .chip:hover { color: var(--text); border-color: rgba(184, 255, 60, 0.35); }
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .topic-tag {
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      color: var(--cyan);
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    /* Cards & grids */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topbar { flex-wrap: wrap; }
+    }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      transition: border-color 0.16s ease;
+    }
+    .card:hover { border-color: rgba(148, 163, 184, 0.24); }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .label {
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 1.95rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .kpi-unit {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-left: 3px;
+    }
+    .kpi-foot {
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .badge.run, .badge.online, .badge.normal { background: rgba(34, 197, 94, 0.14); color: var(--ok); border: 1px solid rgba(34, 197, 94, 0.28); }
+    .badge.idle, .badge.warning { background: rgba(245, 158, 11, 0.14); color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.28); }
+    .badge.fault, .badge.offline, .badge.critical { background: rgba(239, 68, 68, 0.14); color: var(--err); border: 1px solid rgba(239, 68, 68, 0.28); }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 14px;
+    }
+    .grid-even {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 980px) { .grid-main, .grid-even { grid-template-columns: 1fr; } }
+
+    /* Dual chart with hover tooltip */
+    .chart-shell {
+      position: relative;
+      height: 260px;
+      margin-top: 6px;
+    }
+    .chart-shell svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      display: none;
+      background: #0a0e16;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      line-height: 1.45;
+      color: var(--text);
+      z-index: 10;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .legend { display: flex; gap: 12px; font-family: var(--mono); font-size: 0.69rem; color: var(--muted); }
+    .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.74rem; }
+    th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+    /* Radial OEE gauges */
+    .gauge-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .gauge-svg { width: 72px; height: 72px; flex-shrink: 0; }
+    .gauge-bg { fill: none; stroke: rgba(148, 163, 184, 0.14); stroke-width: 7; }
+    .gauge-fg { fill: none; stroke-width: 7; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 0.5s ease; }
+    .gauge-num { font-family: var(--mono); font-size: 14px; font-weight: 700; fill: var(--text); }
+
+    /* Horizontal bars */
+    .bar-row { margin-top: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.72rem; margin-bottom: 5px; }
+    .bar-track { height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.12); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.35s ease; }
+
+    /* Sliders (instant update, no button) */
+    .slider-row { margin-top: 12px; }
+    .slider-head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.74rem; margin-bottom: 5px; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(184, 255, 60, 0.55);
+      border: 2px solid #06080c;
+    }
+
+    .btn, select.ctrl {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .btn:hover, select.ctrl:hover { border-color: var(--accent); }
+
+    /* Digital Twin & PLC rack */
+    .stage {
+      display: grid;
+      place-items: center;
+      min-height: 310px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(184, 255, 60, 0.04), transparent 65%),
+        rgba(8, 11, 18, 0.9);
+      padding: 16px;
+    }
+    .packet {
+      background: #070a10;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      line-height: 1.6;
+      color: #c9d9f0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      min-height: 310px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 46px 20px;
+      font-family: var(--mono);
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .blink { animation: blink 1s steps(2, start) infinite; }
+    @keyframes blink { to { opacity: 0.2; } }
+    .piston-anim { animation: pressStroke 1.5s ease-in-out infinite; }
+    @keyframes pressStroke { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(28px); } }
+    .arm-anim { transform-origin: 145px 175px; animation: armSwing 2.2s ease-in-out infinite; }
+    @keyframes armSwing { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(20deg); } }
+    .belt-anim { stroke-dasharray: 14 10; animation: beltMove 1.2s linear infinite; }
+    @keyframes beltMove { to { stroke-dashoffset: -48; } }
+    .spindle-anim { animation: spindleMove 1.7s ease-in-out infinite; }
+    @keyframes spindleMove { 0%, 100% { transform: translateX(-22px); } 50% { transform: translateX(22px); } }
+  </style>
+</head>
+<body>
+  <div class="topo-bg" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <pattern id="grid" width="96" height="96" patternUnits="userSpaceOnUse">
+          <path d="M 96 0 L 0 0 0 96" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.5"/>
+          <path d="M -3 0 L 3 0 M 0 -3 L 0 3" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.9"/>
+        </pattern>
+      </defs>
+      <rect width="1440" height="900" fill="url(#grid)" />
+      <path d="M-120 180 C 260 40, 560 330, 920 180 C 1180 70, 1340 240, 1580 140" stroke="currentColor" stroke-width="1"/>
+      <path d="M-120 340 C 240 200, 560 490, 940 340 C 1200 230, 1360 400, 1580 310" stroke="currentColor" stroke-width="0.85" stroke-dasharray="7 6"/>
+      <path d="M-120 520 C 300 380, 620 660, 1000 500 C 1260 390, 1400 560, 1580 480" stroke="currentColor" stroke-width="1"/>
+      <path d="M-120 710 C 340 580, 680 830, 1060 680 C 1290 590, 1420 740, 1580 670" stroke="currentColor" stroke-width="0.85" stroke-dasharray="5 5"/>
+    </svg>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><div class="brand-dot"></div></div>
+      <div>
+        <div class="brand-name">VIGILIA // UNS</div>
+        <div class="brand-meta">viraldi_stamping · ISA-95 · OPC UA · Sparkplug B</div>
+      </div>
+    </div>
+
+    <nav class="hud-nav">
+      <button class="tab-btn active" data-tab="plant">01 TELEMETRY</button>
+      <button class="tab-btn" data-tab="intel">02 OEE &amp; ML</button>
+      <button class="tab-btn" data-tab="twin">03 DIGITAL TWIN</button>
+      <button class="tab-btn" data-tab="gateway">04 GATEWAY HMI</button>
+    </nav>
+
+    <div class="hud-right">
+      <span class="hud-pill">ROWS <strong id="row-counter">0</strong></span>
+      <span class="hud-pill">ASSETS <strong id="asset-counter">0</strong></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 01. TELEMETRY -->
+    <section id="tab-plant" class="tab-panel active">
+      <div class="strip">
+        <div class="chip-group" id="asset-chips"></div>
+        <span class="topic-tag" id="plant-topic">spBv1.0/viraldi_stamping/DDATA/...</span>
+      </div>
+
+      <div id="kpi-grid" class="kpi-grid"></div>
+
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-head">
+            <span class="label">Telemetry Stream · 40 Samples</span>
+            <div class="legend">
+              <span><i style="background:#f59e0b"></i>TEMP °C</span>
+              <span><i style="background:#b8ff3c"></i>VIB mm/s</span>
+            </div>
+            <span id="device-status-pill" class="badge offline">OFFLINE</span>
+          </div>
+          <div class="chart-shell">
+            <svg id="telemetry-chart"></svg>
+            <div class="chart-tooltip" id="chart-tooltip"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="label">Sparkplug B State Log</span>
+            <span class="label">NBIRTH / DBIRTH / DDEATH / NDEATH</span>
+          </div>
+          <table>
+            <thead><tr><th>Type</th><th>Asset</th><th>State</th><th>UTC</th></tr></thead>
+            <tbody id="events-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. OEE & ML -->
+    <section id="tab-intel" class="tab-panel">
+      <div class="strip">
+        <div class="chip-group" id="intel-chips"></div>
+        <span class="topic-tag" id="oee-device-tag">ISO 22400 · OEE = A × P × Q</span>
+      </div>
+
+      <div id="oee-kpi-grid" class="kpi-grid"></div>
+
+      <div class="grid-even" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-head">
+            <span class="label">Downtime Pareto</span>
+            <span class="label">SEC / MIN</span>
+          </div>
+          <div id="pareto-chart"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="label">Anomaly Score (0–100)</span>
+            <span id="ml-severity-pill" class="badge normal">NORMAL</span>
+          </div>
+          <div id="ml-panel"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <span class="label">Failure Horizon Simulator (Live)</span>
+          <span class="label" id="whatif-model-tag">--</span>
+        </div>
+        <div class="grid-even">
+          <div>
+            <div class="slider-row">
+              <div class="slider-head"><span>TEMP_C</span><strong id="val-temp">52.0 °C</strong></div>
+              <input id="sl-temp" type="range" min="25" max="90" step="0.5" value="52" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>VIBRATION_MM_S</span><strong id="val-vib">2.50 mm/s</strong></div>
+              <input id="sl-vib" type="range" min="0.2" max="10" step="0.1" value="2.5" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>CYCLE_TIME_MS</span><strong id="val-cycle">1800 ms</strong></div>
+              <input id="sl-cycle" type="range" min="600" max="4000" step="50" value="1800" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>LOAD_FACTOR</span><strong id="val-load">1.0×</strong></div>
+              <input id="sl-load" type="range" min="0.6" max="1.8" step="0.1" value="1.0" />
+            </div>
+          </div>
+          <div id="whatif-result" style="display:flex;flex-direction:column;justify-content:center;padding:18px;border-radius:12px;background:rgba(7,10,16,0.9);border:1px solid var(--border);"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="label">Downtime Classification</span>
+          <span class="label">POST /api/v1/downtime/{id}/classify</span>
+        </div>
+        <table>
+          <thead><tr><th>Asset</th><th>Status</th><th>Category</th><th>Duration</th><th>UTC</th><th>Override</th></tr></thead>
+          <tbody id="downtime-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 03. DIGITAL TWIN -->
+    <section id="tab-twin" class="tab-panel">
+      <div class="strip">
+        <div class="chip-group" id="twin-chips"></div>
+        <span class="topic-tag" id="twin-endpoint">opc.tcp://127.0.0.1:4840/...</span>
+      </div>
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-head">
+            <span class="label" id="twin-title">OPC UA ASSET</span>
+            <span id="twin-status-pill" class="badge offline">OFFLINE</span>
+          </div>
+          <div class="stage" id="twin-svg-stage"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="label">Outbound OPC UA Frame</span>
+            <span class="label">IEC 62541</span>
+          </div>
+          <div class="packet" id="twin-packet">{}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. GATEWAY HMI -->
+    <section id="tab-gateway" class="tab-panel">
+      <div class="strip">
+        <div class="chip-group" id="gw-chips"></div>
+        <span class="topic-tag">Sparkplug B 3.0 · Protobuf Wire Format</span>
+      </div>
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-head">
+            <span class="label" id="gw-title">EDGE GATEWAY RACK</span>
+            <span class="badge online">TX / RX</span>
+          </div>
+          <div class="stage" id="gw-svg-stage"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="label">Decoded Sparkplug B Payload</span>
+            <span class="label">DDATA / DBIRTH</span>
+          </div>
+          <div class="packet" id="gw-packet">{}</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PORTS = { press_01: 4840, cnc_01: 4841, conveyor_01: 4842, robot_01: 4843 };
+    const state = { overview: null, oee: null, ml: null, selectedDevice: null, selectedGw: "line_01_gw" };
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    function getActiveDevice() {
+      const devs = state.overview?.devices || [];
+      if (!devs.length) return null;
+      if (!state.selectedDevice || !devs.find(d => d.device_id === state.selectedDevice)) {
+        state.selectedDevice = devs[0].device_id;
+      }
+      return devs.find(d => d.device_id === state.selectedDevice);
+    }
+
+    function renderChips(id, items, active, onPick) {
+      const el = document.getElementById(id);
+      if (!items.length) { el.innerHTML = `<span class="label">NO ACTIVE ASSETS</span>`; return; }
+      el.innerHTML = items.map(v => `<button class="chip ${v === active ? "active" : ""}" data-v="${v}">${v}</button>`).join("");
+      el.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => onPick(b.dataset.v)));
+    }
+
+    function gaugeCard(title, pct, color, sub) {
+      const r = 28, c = 2 * Math.PI * r;
+      const offset = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
+      return `
+        <div class="card gauge-card">
+          <svg class="gauge-svg" viewBox="0 0 72 72">
+            <circle class="gauge-bg" cx="36" cy="36" r="${r}" />
+            <circle class="gauge-fg" cx="36" cy="36" r="${r}" stroke="${color}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" />
+            <text class="gauge-num" x="36" y="41" text-anchor="middle">${Number(pct).toFixed(0)}%</text>
+          </svg>
+          <div>
+            <div class="label">${title}</div>
+            <div class="kpi-val" style="font-size:1.35rem;margin-top:4px;">${Number(pct).toFixed(1)}<span class="kpi-unit">%</span></div>
+            <div class="kpi-foot" style="margin-top:2px;"><span>${sub}</span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTelemetryChart(history) {
+      const svg = document.getElementById("telemetry-chart");
+      const tip = document.getElementById("chart-tooltip");
+      if (!history || !history.length) { svg.innerHTML = ""; return; }
+
+      const W = 720, H = 250, padL = 42, padR = 14, padT = 12, padB = 26;
+      const cw = W - padL - padR, ch = H - padT - padB;
+      const temps = history.map(r => Number(r.temperature_c ?? 0));
+      const vibs = history.map(r => Number(r.vibration_mm_s ?? 0));
+      const tMin = Math.floor(Math.min(...temps) - 3), tMax = Math.ceil(Math.max(...temps) + 3);
+      const vMin = 0, vMax = Math.max(9, Math.ceil(Math.max(...vibs) + 1));
+
+      const xAt = i => history.length === 1 ? padL + cw / 2 : padL + (i / (history.length - 1)) * cw;
+      const yTemp = v => padT + (1 - (v - tMin) / Math.max(1, tMax - tMin)) * ch;
+      const yVib = v => padT + (1 - (v - vMin) / Math.max(1, vMax - vMin)) * ch;
+
+      const tPts = temps.map((v, i) => `${xAt(i).toFixed(1)},${yTemp(v).toFixed(1)}`).join(" ");
+      const vPts = vibs.map((v, i) => `${xAt(i).toFixed(1)},${yVib(v).toFixed(1)}`).join(" ");
+      const tArea = `${padL},${padT + ch} ${tPts} ${xAt(temps.length - 1).toFixed(1)},${padT + ch}`;
+
+      let grid = "";
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (ch / 4) * i;
+        const val = (tMax - ((tMax - tMin) / 4) * i).toFixed(0);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="4 4"/>`;
+        grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#7688a4" font-family="JetBrains Mono" font-size="10">${val}°</text>`;
+      }
+
+      const dots = history.map((r, i) =>
+        `<circle class="pt" data-i="${i}" cx="${xAt(i).toFixed(1)}" cy="${yTemp(temps[i]).toFixed(1)}" r="10" fill="transparent" style="cursor:crosshair"/>`
+      ).join("");
+
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="tempGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.0"/>
+          </linearGradient>
+        </defs>
+        ${grid}
+        <polygon points="${tArea}" fill="url(#tempGrad)" />
+        <polyline points="${tPts}" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <polyline points="${vPts}" fill="none" stroke="#b8ff3c" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+        <line id="hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + ch}" stroke="rgba(238,242,248,0.28)" stroke-dasharray="3 3" visibility="hidden"/>
+        ${dots}
+      `;
+
+      const hline = svg.querySelector("#hover-line");
+      svg.querySelectorAll(".pt").forEach(pt => {
+        pt.addEventListener("mouseenter", () => {
+          const i = Number(pt.dataset.i);
+          const r = history[i];
+          const x = xAt(i);
+          hline.setAttribute("x1", x);
+          hline.setAttribute("x2", x);
+          hline.setAttribute("visibility", "visible");
+          const time = (r.ts_utc || "").split("T")[1]?.slice(0, 8) || "--";
+          tip.style.display = "block";
+          tip.style.left = `${Math.min(72, (x / W) * 100)}%`;
+          tip.style.top = "12px";
+          tip.innerHTML = `<strong>${time}</strong> · ${r.status}<br><span style="color:#f59e0b">TEMP</span> ${Number(r.temperature_c).toFixed(2)} °C<br><span style="color:#b8ff3c">VIB</span> ${Number(r.vibration_mm_s).toFixed(2)} mm/s<br>CYC ${r.cycle_time_ms} ms`;
+        });
+        pt.addEventListener("mouseleave", () => {
+          hline.setAttribute("visibility", "hidden");
+          tip.style.display = "none";
+        });
+      });
+    }
+
+    function assetSvg(id, status) {
+      const run = status === "RUN";
+      const col = status === "FAULT" ? "#ef4444" : status === "IDLE" ? "#f59e0b" : "#b8ff3c";
+      if (id.includes("cnc")) {
+        return `<svg viewBox="0 0 340 230" width="340" height="230">
+          <rect x="40" y="28" width="260" height="162" rx="14" fill="rgba(18,23,34,0.9)" stroke="${col}" stroke-width="2.2"/>
+          <line x1="60" y1="60" x2="280" y2="60" stroke="rgba(148,163,184,0.35)" stroke-width="4"/>
+          <rect x="70" y="142" width="200" height="24" rx="4" fill="${col}" fill-opacity="0.14" stroke="${col}" stroke-width="1.8"/>
+          <g class="${run ? "spindle-anim" : ""}">
+            <rect x="152" y="48" width="36" height="72" rx="5" fill="${col}" fill-opacity="0.26" stroke="${col}" stroke-width="2"/>
+            <polygon points="163,120 177,120 170,140" fill="${col}"/>
+          </g>
+          <text x="170" y="214" text-anchor="middle" fill="${col}" font-family="JetBrains Mono" font-size="11">${id.toUpperCase()} · ${status}</text>
+        </svg>`;
+      }
+      if (id.includes("conveyor")) {
+        return `<svg viewBox="0 0 340 230" width="340" height="230">
+          <rect x="30" y="106" width="280" height="46" rx="23" fill="rgba(18,23,34,0.9)" stroke="${col}" stroke-width="2.4" class="${run ? "belt-anim" : ""}"/>
+          <circle cx="58" cy="129" r="14" fill="${col}" fill-opacity="0.2" stroke="${col}" stroke-width="2"/>
+          <circle cx="282" cy="129" r="14" fill="${col}" fill-opacity="0.2" stroke="${col}" stroke-width="2"/>
+          <rect x="115" y="72" width="36" height="30" rx="4" fill="${col}" fill-opacity="0.3" stroke="${col}" stroke-width="1.8"/>
+          <rect x="190" y="72" width="36" height="30" rx="4" fill="${col}" fill-opacity="0.3" stroke="${col}" stroke-width="1.8"/>
+          <text x="170" y="200" text-anchor="middle" fill="${col}" font-family="JetBrains Mono" font-size="11">${id.toUpperCase()} · ${status}</text>
+        </svg>`;
+      }
+      if (id.includes("robot")) {
+        return `<svg viewBox="0 0 340 230" width="340" height="230">
+          <rect x="108" y="168" width="74" height="24" rx="6" fill="${col}" fill-opacity="0.2" stroke="${col}" stroke-width="2.2"/>
+          <g class="${run ? "arm-anim" : ""}">
+            <line x1="145" y1="175" x2="145" y2="96" stroke="${col}" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="145" cy="96" r="9" fill="#06080c" stroke="${col}" stroke-width="3"/>
+            <line x1="145" y1="96" x2="225" y2="66" stroke="${col}" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="225" cy="66" r="8" fill="${col}"/>
+          </g>
+          <text x="170" y="216" text-anchor="middle" fill="${col}" font-family="JetBrains Mono" font-size="11">${id.toUpperCase()} · ${status}</text>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 340 230" width="340" height="230">
+        <rect x="78" y="24" width="184" height="28" rx="6" fill="${col}" fill-opacity="0.16" stroke="${col}" stroke-width="2.2"/>
+        <rect x="78" y="52" width="18" height="130" fill="rgba(18,23,34,0.85)" stroke="${col}" stroke-width="2"/>
+        <rect x="244" y="52" width="18" height="130" fill="rgba(18,23,34,0.85)" stroke="${col}" stroke-width="2"/>
+        <g class="${run ? "piston-anim" : ""}">
+          <rect x="154" y="52" width="32" height="44" fill="${col}" fill-opacity="0.32" stroke="${col}" stroke-width="1.8"/>
+          <rect x="114" y="96" width="112" height="24" rx="4" fill="${col}" fill-opacity="0.42" stroke="${col}" stroke-width="2.2"/>
+        </g>
+        <rect x="96" y="158" width="148" height="24" rx="4" fill="${col}" fill-opacity="0.15" stroke="${col}" stroke-width="2.2"/>
+        <text x="170" y="212" text-anchor="middle" fill="${col}" font-family="JetBrains Mono" font-size="11">${id.toUpperCase()} · ${status}</text>
+      </svg>`;
+    }
+
+    function plcSvg(gwId, count) {
+      return `<svg viewBox="0 0 400 220" width="400" height="220">
+        <rect x="18" y="28" width="364" height="148" rx="14" fill="rgba(13,17,25,0.95)" stroke="#38bdf8" stroke-width="2.2"/>
+        <rect x="38" y="48" width="70" height="108" rx="7" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="1.5"/>
+        <rect x="122" y="48" width="124" height="108" rx="7" fill="rgba(34,197,94,0.07)" stroke="#22c55e" stroke-width="1.5"/>
+        <rect x="260" y="48" width="102" height="108" rx="7" fill="rgba(184,255,60,0.07)" stroke="#b8ff3c" stroke-width="1.5"/>
+        <circle cx="60" cy="70" r="5" fill="#22c55e" class="blink"/>
+        <circle cx="84" cy="70" r="5" fill="#38bdf8" class="blink"/>
+        <circle cx="60" cy="92" r="5" fill="#f59e0b"/>
+        <circle cx="84" cy="92" r="5" fill="#b8ff3c" class="blink"/>
+        <text x="73" y="138" text-anchor="middle" fill="#7688a4" font-family="JetBrains Mono" font-size="9">PWR/ETH</text>
+        <text x="184" y="88" text-anchor="middle" fill="#22c55e" font-family="JetBrains Mono" font-size="13" font-weight="700">${gwId}</text>
+        <text x="184" y="110" text-anchor="middle" fill="#eef2f8" font-family="JetBrains Mono" font-size="10">OPC UA → SpB</text>
+        <text x="184" y="130" text-anchor="middle" fill="#7688a4" font-family="JetBrains Mono" font-size="10">NODES: ${count}</text>
+        <text x="311" y="88" text-anchor="middle" fill="#b8ff3c" font-family="JetBrains Mono" font-size="11" font-weight="700">TX MQTT</text>
+        <text x="311" y="110" text-anchor="middle" fill="#7688a4" font-family="JetBrains Mono" font-size="10">PROTOBUF</text>
+        <text x="311" y="130" text-anchor="middle" fill="#7688a4" font-family="JetBrains Mono" font-size="10">LWT ARMED</text>
+        <text x="200" y="202" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="11">${gwId.toUpperCase()} · EDGE PLC</text>
+      </svg>`;
+    }
+
+    function renderAll() {
+      const ov = state.overview;
+      if (!ov) return;
+      const devs = ov.devices || [];
+      document.getElementById("row-counter").textContent = ov.total_rows || 0;
+      document.getElementById("asset-counter").textContent = devs.length;
+
+      const dev = getActiveDevice();
+      const ids = devs.map(d => d.device_id);
+      const gwList = Array.from(new Set(["line_01_gw", "line_02_gw", ...devs.map(d => d.latest?.edge_node_id).filter(Boolean)]));
+
+      renderChips("asset-chips", ids, state.selectedDevice, v => { state.selectedDevice = v; renderAll(); runWhatIf(); });
+      renderChips("intel-chips", ids, state.selectedDevice, v => { state.selectedDevice = v; renderAll(); runWhatIf(); });
+      renderChips("twin-chips", ids, state.selectedDevice, v => { state.selectedDevice = v; renderAll(); });
+      renderChips("gw-chips", gwList, state.selectedGw, v => { state.selectedGw = v; renderAll(); });
+
+      if (!dev || !dev.latest) {
+        document.getElementById("kpi-grid").innerHTML = `<div class="card empty-state" style="grid-column:1/-1;">NO TELEMETRY IN DATABASE</div>`;
+        document.getElementById("telemetry-chart").innerHTML = "";
+        document.getElementById("events-body").innerHTML = "";
+        document.getElementById("oee-kpi-grid").innerHTML = "";
+        document.getElementById("pareto-chart").innerHTML = "";
+        document.getElementById("ml-panel").innerHTML = "";
+        document.getElementById("downtime-body").innerHTML = "";
+        document.getElementById("twin-svg-stage").innerHTML = `<div class="empty-state">WAITING FOR OPC UA DATA</div>`;
+        document.getElementById("gw-svg-stage").innerHTML = plcSvg(state.selectedGw, 0);
+        return;
+      }
+
+      const l = dev.latest;
+      const stCls = (l.status || "RUN").toLowerCase();
+      document.getElementById("plant-topic").textContent = `spBv1.0/${l.group_id}/DDATA/${l.edge_node_id}/${dev.device_id}`;
+      document.getElementById("kpi-grid").innerHTML = `
+        <div class="card">
+          <div class="card-head"><span class="label">${dev.device_id}</span><span class="badge ${stCls}">${l.status}</span></div>
+          <div class="kpi-val">${l.cycle_time_ms ?? 0}<span class="kpi-unit">ms</span></div>
+          <div class="kpi-foot"><span>CYCLE TIME</span><span>${l.edge_node_id}</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="label">Production</span><span class="label">PCS</span></div>
+          <div class="kpi-val">${l.good_parts ?? 0}<span style="color:var(--err);font-size:1.15rem;"> / ${l.bad_parts ?? 0}</span></div>
+          <div class="kpi-foot"><span>GOOD / REJECT</span><span>TOTAL ${(l.good_parts ?? 0) + (l.bad_parts ?? 0)}</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="label">Temperature</span><span class="label">°C</span></div>
+          <div class="kpi-val" style="color:#f59e0b;">${Number(l.temperature_c ?? 0).toFixed(1)}<span class="kpi-unit">°C</span></div>
+          <div class="kpi-foot"><span>THERMAL</span><span>OPC UA</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="label">Vibration</span><span class="label">RMS</span></div>
+          <div class="kpi-val" style="color:var(--accent);">${Number(l.vibration_mm_s ?? 0).toFixed(2)}<span class="kpi-unit">mm/s</span></div>
+          <div class="kpi-foot"><span>ACCEL</span><span>OPC UA</span></div>
+        </div>
+      `;
+
+      const pill = document.getElementById("device-status-pill");
+      pill.textContent = dev.online_state;
+      pill.className = `badge ${dev.online_state.toLowerCase()}`;
+      renderTelemetryChart(dev.history);
+
+      document.getElementById("events-body").innerHTML = (ov.events || []).slice(0, 9).map(e => {
+        const time = (e.ts_utc || "").split("T")[1]?.slice(0, 8) || "--";
+        return `<tr><td>${e.event_type}</td><td>${e.device_id || "NODE"}</td><td><span class="badge ${(e.state || "").toLowerCase()}">${e.state}</span></td><td>${time}</td></tr>`;
+      }).join("");
+
+      // Digital Twin
+      const port = PORTS[dev.device_id] || 4840;
+      document.getElementById("twin-endpoint").textContent = `opc.tcp://127.0.0.1:${port}/vigilia/${dev.device_id}/`;
+      document.getElementById("twin-title").textContent = `${dev.device_id.toUpperCase()} · OPC UA`;
+      const tp = document.getElementById("twin-status-pill");
+      tp.textContent = l.status;
+      tp.className = `badge ${stCls}`;
+      document.getElementById("twin-svg-stage").innerHTML = assetSvg(dev.device_id, l.status);
+      document.getElementById("twin-packet").textContent = JSON.stringify({
+        endpoint: `opc.tcp://127.0.0.1:${port}/vigilia/${dev.device_id}/`,
+        namespace: `urn:viraldi:stamping:${dev.device_id}`,
+        node_path: `Objects/Viraldi/Stamping/Line01/${dev.device_id}`,
+        tags: {
+          status: l.status,
+          good_parts: l.good_parts,
+          bad_parts: l.bad_parts,
+          temperature_c: l.temperature_c,
+          vibration_mm_s: l.vibration_mm_s,
+          cycle_time_ms: l.cycle_time_ms,
+        },
+        ts_utc: l.ts_utc,
+      }, null, 2);
+
+      // Gateway HMI
+      const gwDevs = devs.filter(d => d.latest?.edge_node_id === state.selectedGw);
+      const sample = gwDevs[0] || dev;
+      document.getElementById("gw-title").textContent = `${state.selectedGw.toUpperCase()} · PLC`;
+      document.getElementById("gw-svg-stage").innerHTML = plcSvg(state.selectedGw, gwDevs.length);
+      document.getElementById("gw-packet").textContent = JSON.stringify({
+        edge_node_id: state.selectedGw,
+        protocol: "MQTT Sparkplug B 3.0 (Protobuf)",
+        topic: `spBv1.0/${sample.latest.group_id}/DDATA/${state.selectedGw}/${sample.device_id}`,
+        connected_assets: gwDevs.map(d => d.device_id),
+        metrics: {
+          status: sample.latest.status,
+          good_parts: sample.latest.good_parts,
+          bad_parts: sample.latest.bad_parts,
+          temperature_c: sample.latest.temperature_c,
+          vibration_mm_s: sample.latest.vibration_mm_s,
+          cycle_time_ms: sample.latest.cycle_time_ms,
+        },
+        ts_utc: sample.latest.ts_utc,
+      }, null, 2);
+
+      renderOee();
+      renderMl();
+    }
+
+    function renderOee() {
+      const data = state.oee;
+      if (!data) return;
+      const dev = (data.devices || []).find(d => d.device_id === state.selectedDevice) || data.devices?.[0];
+      if (!dev) return;
+      document.getElementById("oee-device-tag").textContent = `${dev.device_id} · A × P × Q`;
+      document.getElementById("oee-kpi-grid").innerHTML =
+        gaugeCard("OEE", dev.oee, "#b8ff3c", `${dev.device_id}`) +
+        gaugeCard("Availability", dev.availability, "#38bdf8", `${dev.run_minutes}/${dev.planned_minutes}m`) +
+        gaugeCard("Performance", dev.performance, "#22c55e", `CAP 100%`) +
+        gaugeCard("Quality", dev.quality, "#f59e0b", `${dev.good_parts}/${dev.bad_parts}`);
+
+      const pareto = data.pareto || [];
+      const maxSec = Math.max(...pareto.map(p => p.seconds), 1);
+      document.getElementById("pareto-chart").innerHTML = pareto.length
+        ? pareto.map(p => `<div class="bar-row"><div class="bar-head"><span>${p.category}</span><span>${p.seconds}s (${p.minutes}m)</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, (p.seconds / maxSec) * 100).toFixed(1)}%"></div></div></div>`).join("")
+        : `<div class="empty-state">NO DOWNTIME</div>`;
+
+      const reasons = data.valid_reasons || ["SETUP", "MATERIAL_SHORTAGE", "MAINTENANCE", "ADJUSTMENT"];
+      document.getElementById("downtime-body").innerHTML = (data.downtimes || []).map(d => {
+        const time = (d.start_ts || "").split("T")[1]?.slice(0, 8) || "--";
+        const opts = reasons.map(r => `<option value="${r}" ${r === d.category ? "selected" : ""}>${r}</option>`).join("");
+        return `<tr><td>${d.device_id}</td><td><span class="badge ${(d.status || "").toLowerCase()}">${d.status}</span></td><td>${d.category}</td><td>${d.duration_s}s</td><td>${time}</td><td style="display:flex;gap:6px;"><select class="ctrl" id="sel-${d.event_id}">${opts}</select><button class="btn" onclick="classifyStop('${d.event_id}')">SET</button></td></tr>`;
+      }).join("");
+    }
+
+    function renderMl() {
+      const data = state.ml;
+      if (!data) return;
+      const dev = (data.devices || []).find(d => d.device_id === state.selectedDevice) || data.devices?.[0];
+      if (!dev) return;
+      const sev = (dev.severity || "NORMAL").toLowerCase();
+      const col = sev === "critical" ? "var(--err)" : sev === "warning" ? "var(--warn)" : "var(--ok)";
+      const pill = document.getElementById("ml-severity-pill");
+      pill.textContent = dev.severity;
+      pill.className = `badge ${sev}`;
+      const bars = Object.entries(dev.zscores || {}).map(([k, v]) =>
+        `<div class="bar-row"><div class="bar-head"><span>${k}</span><span>${v}σ</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.max(4, (Number(v) / 4) * 100)).toFixed(1)}%;background:${col}"></div></div></div>`
+      ).join("");
+      document.getElementById("ml-panel").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+          <div class="kpi-val" style="color:${col};">${Number(dev.anomaly_score).toFixed(1)}<span class="kpi-unit">/ 100</span></div>
+          <span class="label">${dev.model}</span>
+        </div>
+        <div class="kpi-foot" style="margin-bottom:4px;"><span>TOP: ${dev.top_contributor}</span><span>N=${dev.samples_analyzed || 0}</span></div>
+        ${bars}
+      `;
+    }
+
+    async function classifyStop(eventId) {
+      const sel = document.getElementById(`sel-${eventId}`);
+      if (!sel) return;
+      await fetch(`/api/v1/downtime/${encodeURIComponent(eventId)}/classify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: sel.value }),
+      });
+      fetchAll();
+    }
+
+    async function runWhatIf() {
+      const temp = Number(document.getElementById("sl-temp").value);
+      const vib = Number(document.getElementById("sl-vib").value);
+      const cycle = Number(document.getElementById("sl-cycle").value);
+      const load = Number(document.getElementById("sl-load").value);
+      document.getElementById("val-temp").textContent = `${temp.toFixed(1)} °C`;
+      document.getElementById("val-vib").textContent = `${vib.toFixed(2)} mm/s`;
+      document.getElementById("val-cycle").textContent = `${cycle} ms`;
+      document.getElementById("val-load").textContent = `${load.toFixed(1)}×`;
+
+      const res = await fetch("/api/v1/ml/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          device_id: state.selectedDevice || "press_01",
+          temperature_c: temp,
+          vibration_mm_s: vib,
+          cycle_time_ms: cycle,
+          load_factor: load,
+        }),
+      });
+      if (!res.ok) return;
+      const out = await res.json();
+      const sev = (out.severity || "NORMAL").toLowerCase();
+      const col = sev === "critical" ? "var(--err)" : sev === "warning" ? "var(--warn)" : "var(--ok)";
+      document.getElementById("whatif-model-tag").textContent = out.model;
+      document.getElementById("whatif-result").innerHTML = `
+        <div class="card-head">
+          <span class="label">TTF · ${out.device_id}</span>
+          <span class="badge ${sev}">${out.severity}</span>
+        </div>
+        <div class="kpi-val" style="color:${col};font-size:2.4rem;">${out.estimated_ttf_hours}<span class="kpi-unit">h</span></div>
+        <div class="kpi-foot" style="margin-top:12px;">
+          <span>SCORE ${out.anomaly_score}/100</span>
+          <span>TOP: ${out.top_contributor}</span>
+        </div>
+        <div class="kpi-foot">
+          <span>BASE ${out.baseline_means.temperature_c}°C · ${out.baseline_means.vibration_mm_s} mm/s · ${out.baseline_means.cycle_time_ms} ms</span>
+          <span>FAULT ${out.baseline_fault_pct}%</span>
+        </div>
+      `;
+    }
+
+    ["sl-temp", "sl-vib", "sl-cycle", "sl-load"].forEach(id => {
+      document.getElementById(id).addEventListener("input", runWhatIf);
+    });
+
+    async function fetchAll() {
+      try {
+        const [ov, oee, ml] = await Promise.all([
+          fetch("/api/v1/overview").then(r => r.json()),
+          fetch("/api/v1/oee").then(r => r.json()),
+          fetch("/api/v1/ml/anomaly").then(r => r.json()),
+        ]);
+        state.overview = ov;
+        state.oee = oee;
+        state.ml = ml;
+        renderAll();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchAll().then(runWhatIf);
+    setInterval(fetchAll, 2500);
+  </script>
+</body>
+</html>
