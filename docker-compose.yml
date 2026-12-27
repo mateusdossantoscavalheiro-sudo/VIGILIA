@@ -1,0 +1,175 @@
+# VIGILIA — Full Containerized OT/IT Stack (Purdue / IEC 62443 Network Segmentation)
+# Usage:
+#   docker compose up --build
+
+services:
+  # ─── Level 1/2: OT Shop-Floor Simulators (isolated on internal ot_net) ─────
+  press_01:
+    build: ./simulator
+    container_name: vigilia-press-01
+    restart: unless-stopped
+    environment:
+      MACHINE_ID: press_01
+      OPCUA_HOST: 0.0.0.0
+      OPCUA_PORT: "4840"
+    networks:
+      - ot_net
+
+  cnc_01:
+    build: ./simulator
+    container_name: vigilia-cnc-01
+    restart: unless-stopped
+    environment:
+      MACHINE_ID: cnc_01
+      OPCUA_HOST: 0.0.0.0
+      OPCUA_PORT: "4841"
+    networks:
+      - ot_net
+
+  conveyor_01:
+    build: ./simulator
+    container_name: vigilia-conveyor-01
+    restart: unless-stopped
+    environment:
+      MACHINE_ID: conveyor_01
+      OPCUA_HOST: 0.0.0.0
+      OPCUA_PORT: "4842"
+    networks:
+      - ot_net
+
+  robot_01:
+    build: ./simulator
+    container_name: vigilia-robot-01
+    restart: unless-stopped
+    environment:
+      MACHINE_ID: robot_01
+      OPCUA_HOST: 0.0.0.0
+      OPCUA_PORT: "4843"
+    networks:
+      - ot_net
+
+  # ─── UNS Central Broker (authenticated + least-privilege topic ACLs) ───────
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: vigilia-mosquitto
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+    environment:
+      MQTT_GW1_PASS: ${MQTT_GW1_PASS:-vigilia_gw1_secret}
+      MQTT_GW2_PASS: ${MQTT_GW2_PASS:-vigilia_gw2_secret}
+      MQTT_HIST_PASS: ${MQTT_HIST_PASS:-vigilia_hist_secret}
+      MQTT_DASH_PASS: ${MQTT_DASH_PASS:-vigilia_dash_secret}
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/config/acl.conf:/mosquitto/config/acl.conf:ro
+      - mosquitto_data:/mosquitto/data
+    command: >
+      sh -c "
+        mosquitto_passwd -b -c /mosquitto/config/passwd gw_line01 \"$$MQTT_GW1_PASS\" &&
+        mosquitto_passwd -b /mosquitto/config/passwd gw_line02 \"$$MQTT_GW2_PASS\" &&
+        mosquitto_passwd -b /mosquitto/config/passwd historian_ro \"$$MQTT_HIST_PASS\" &&
+        mosquitto_passwd -b /mosquitto/config/passwd dashboard_ro \"$$MQTT_DASH_PASS\" &&
+        chmod 0700 /mosquitto/config/passwd &&
+        chown mosquitto:mosquitto /mosquitto/config/passwd &&
+        exec /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
+      "
+    networks:
+      - it_net
+
+  # ─── Edge Layer: Protocol Convergence (bridges ot_net -> it_net) ───────────
+  line_01_gw:
+    build: ./edge-gateway
+    container_name: vigilia-line-01-gw
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+      - press_01
+      - cnc_01
+    environment:
+      SPB_GROUP_ID: ${SPB_GROUP_ID:-viraldi_stamping}
+      SPB_EDGE_NODE_ID: line_01_gw
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: gw_line01
+      MQTT_PASS: ${MQTT_GW1_PASS:-vigilia_gw1_secret}
+      PRESS_HOST: press_01
+      CNC_HOST: cnc_01
+    networks:
+      - ot_net
+      - it_net
+
+  line_02_gw:
+    build: ./edge-gateway
+    container_name: vigilia-line-02-gw
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+      - conveyor_01
+      - robot_01
+    environment:
+      SPB_GROUP_ID: ${SPB_GROUP_ID:-viraldi_stamping}
+      SPB_EDGE_NODE_ID: line_02_gw
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: gw_line02
+      MQTT_PASS: ${MQTT_GW2_PASS:-vigilia_gw2_secret}
+      CONVEYOR_HOST: conveyor_01
+      ROBOT_HOST: robot_01
+    networks:
+      - ot_net
+      - it_net
+
+  # ─── Level 3/4: IT Historian & Hardened FastAPI HUD (it_net ONLY) ──────────
+  historian:
+    build: ./historian-ingestor
+    container_name: vigilia-historian
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    environment:
+      SPB_GROUP_ID: ${SPB_GROUP_ID:-viraldi_stamping}
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: historian_ro
+      MQTT_PASS: ${MQTT_HIST_PASS:-vigilia_hist_secret}
+      HISTORIAN_DB: /data/vigilia_historian.db
+    volumes:
+      - vigilia_data:/data
+    networks:
+      - it_net
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    container_name: vigilia-dashboard
+    restart: unless-stopped
+    depends_on:
+      - historian
+    ports:
+      - "${DASHBOARD_BIND:-127.0.0.1}:${DASHBOARD_PORT:-8000}:8000"
+    environment:
+      DASHBOARD_HOST: 0.0.0.0
+      DASHBOARD_PORT: "8000"
+      HISTORIAN_DB: /data/vigilia_historian.db
+      AUTH_DB: /data/vigilia_auth.db
+      VIGILIA_COOKIE_SECURE: ${VIGILIA_COOKIE_SECURE:-false}
+      VIGILIA_SESSION_TTL_HOURS: ${VIGILIA_SESSION_TTL_HOURS:-24}
+    volumes:
+      - vigilia_data:/data
+    networks:
+      - it_net
+
+networks:
+  ot_net:
+    name: vigilia_ot_net
+    driver: bridge
+    internal: true
+  it_net:
+    name: vigilia_it_net
+    driver: bridge
+
+volumes:
+  mosquitto_data:
+  vigilia_data:

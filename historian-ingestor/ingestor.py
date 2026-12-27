@@ -104,6 +104,8 @@ def decode_payload(buf: bytes) -> dict:
 # ─── Persistence (SQLite / PostgreSQL & TimescaleDB compatible) ──────────────
 def init_db(db_path: str) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path, check_same_thread=False)
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA busy_timeout=5000;")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS telemetry (
@@ -217,6 +219,14 @@ def run_ingestor(broker: str, port: int, group_id: str, db_path: str) -> None:
         callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
         client_id=f"vigilia-historian-{uuid.uuid4().hex[:8]}",
     )
+    mqtt_user = os.getenv("MQTT_USER")
+    mqtt_pass = os.getenv("MQTT_PASS") or os.getenv("MQTT_PASSWORD")
+    if mqtt_user:
+        client.username_pw_set(mqtt_user, mqtt_pass)
+    if os.getenv("MQTT_TLS_ENABLED", "false").lower() in ("1", "true", "yes"):
+        ca_cert = os.getenv("MQTT_CA_CERT")
+        client.tls_set(ca_certs=ca_cert if ca_cert else None)
+
     client.on_connect = on_connect
     client.on_disconnect = on_disconnect
     client.on_message = on_message

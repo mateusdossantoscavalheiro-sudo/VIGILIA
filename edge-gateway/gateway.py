@@ -27,14 +27,19 @@ logging.basicConfig(
 logging.getLogger("asyncua").setLevel(logging.ERROR)
 logger = logging.getLogger("vigilia.gateway")
 
+PRESS_HOST = os.getenv("PRESS_HOST", "127.0.0.1")
+CNC_HOST = os.getenv("CNC_HOST", "127.0.0.1")
+CONVEYOR_HOST = os.getenv("CONVEYOR_HOST", "127.0.0.1")
+ROBOT_HOST = os.getenv("ROBOT_HOST", "127.0.0.1")
+
 GATEWAY_PRESETS = {
     "line_01_gw": [
-        {"id": "press_01", "endpoint": "opc.tcp://127.0.0.1:4840/vigilia/press_01/"},
-        {"id": "cnc_01", "endpoint": "opc.tcp://127.0.0.1:4841/vigilia/cnc_01/"},
+        {"id": "press_01", "endpoint": f"opc.tcp://{PRESS_HOST}:4840/vigilia/press_01/"},
+        {"id": "cnc_01", "endpoint": f"opc.tcp://{CNC_HOST}:4841/vigilia/cnc_01/"},
     ],
     "line_02_gw": [
-        {"id": "conveyor_01", "endpoint": "opc.tcp://127.0.0.1:4842/vigilia/conveyor_01/"},
-        {"id": "robot_01", "endpoint": "opc.tcp://127.0.0.1:4843/vigilia/robot_01/"},
+        {"id": "conveyor_01", "endpoint": f"opc.tcp://{CONVEYOR_HOST}:4842/vigilia/conveyor_01/"},
+        {"id": "robot_01", "endpoint": f"opc.tcp://{ROBOT_HOST}:4843/vigilia/robot_01/"},
     ],
 }
 
@@ -67,6 +72,11 @@ class SparkplugGateway:
         )
         if username:
             self.client.username_pw_set(username, password)
+
+        tls_enabled = os.getenv("MQTT_TLS_ENABLED", "false").lower() in ("1", "true", "yes")
+        ca_cert = os.getenv("MQTT_CA_CERT")
+        if tls_enabled:
+            self.client.tls_set(ca_certs=ca_cert if ca_cert else None)
 
         # Last Will and Testament (LWT) -> automatic NDEATH
         ndeath_topic = self._topic("NDEATH")
@@ -160,7 +170,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--node", default=os.getenv("SPB_EDGE_NODE_ID", "line_01_gw"), help="edge_node_id")
     parser.add_argument("--interval", type=float, default=float(os.getenv("GW_INTERVAL", "2.0")), help="Interval (s)")
     parser.add_argument("--user", default=os.getenv("MQTT_USER"), help="MQTT username (optional)")
-    parser.add_argument("--password", default=os.getenv("MQTT_PASSWORD"), help="MQTT password (optional)")
+    parser.add_argument("--password", default=os.getenv("MQTT_PASS") or os.getenv("MQTT_PASSWORD"), help="MQTT password (optional)")
     return parser.parse_args()
 
 

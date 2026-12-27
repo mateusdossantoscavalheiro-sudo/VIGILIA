@@ -1,6 +1,7 @@
 # Environment variables & secrets
 .env
 *.env.local
+.vigilia_secret
 
 # Python
 __pycache__/
@@ -10,9 +11,19 @@ __pycache__/
 venv/
 *.egg-info/
 
-# Local database
+# Local databases & WAL files
 *.db
+*.db-wal
+*.db-shm
 *.sqlite*
+
+# Certificates, keys & broker credentials
+*.pem
+*.key
+passwd
+mosquitto/data/
+mosquitto/log/
+mosquitto/config/passwd
 
 # IDEs / OS
 .vscode/
