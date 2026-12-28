@@ -301,29 +301,33 @@
     }
 
     /* Center Segmented Navigation */
+    /* Overflow safety for longer i18n labels (PT-BR / ES / DE) */
     .hud-nav {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
       gap: 4px;
       padding: 4px;
       border-radius: 11px;
       background: rgba(16, 20, 29, 0.92);
       border: 1px solid var(--border-subtle);
+      max-width: 100%;
     }
     .tab-btn {
       background: transparent;
       border: none;
       color: var(--text-secondary);
-      padding: 7px 14px;
+      padding: 7px 12px;
       border-radius: 8px;
       font-family: var(--font-mono);
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 600;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       transition: all 0.16s ease;
       white-space: nowrap;
     }
@@ -371,6 +375,34 @@
       opacity: 1;
       transform: scale(1.22);
       box-shadow: 0 0 0 2px #07080b, 0 0 0 3.5px currentColor;
+    }
+
+    .lang-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+    }
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .lang-btn:hover { color: var(--text-primary); }
+    .lang-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
     }
 
     .hud-stat {
@@ -602,6 +634,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 10px;
     }
@@ -646,6 +679,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 8px;
       font-family: var(--font-mono);
       font-size: 0.67rem;
       color: var(--text-muted);
@@ -804,10 +839,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       font-family: var(--font-mono);
       font-size: 0.72rem;
       margin-bottom: 5px;
-      gap: 8px;
+      gap: 6px 8px;
     }
     .bar-meta {
       display: inline-flex;
@@ -1157,13 +1193,19 @@
     </div>
 
     <nav class="hud-nav" aria-label="Primary Views">
-      <button class="tab-btn active" data-tab="plant"><span class="idx">01</span>TELEMETRY</button>
-      <button class="tab-btn" data-tab="intel"><span class="idx">02</span>OEE &amp; ML</button>
-      <button class="tab-btn" data-tab="twin"><span class="idx">03</span>DIGITAL TWIN</button>
-      <button class="tab-btn" data-tab="gateway"><span class="idx">04</span>GATEWAY HMI</button>
+      <button class="tab-btn active" data-tab="plant"><span class="idx">01</span><span data-i18n="tabTelemetry">TELEMETRY</span></button>
+      <button class="tab-btn" data-tab="intel"><span class="idx">02</span><span data-i18n="tabIntel">OEE &amp; ML</span></button>
+      <button class="tab-btn" data-tab="twin"><span class="idx">03</span><span data-i18n="tabTwin">DIGITAL TWIN</span></button>
+      <button class="tab-btn" data-tab="gateway"><span class="idx">04</span><span data-i18n="tabGateway">GATEWAY HMI</span></button>
     </nav>
 
     <div class="hud-cluster">
+      <div class="lang-bar" title="Language / Idioma">
+        <button class="lang-btn active" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="pt">PT</button>
+        <button class="lang-btn" data-lang="es">ES</button>
+        <button class="lang-btn" data-lang="de">DE</button>
+      </div>
       <div class="accent-bar" title="Accent Theme">
         <button class="swatch active" data-accent="volt" style="background:#c8ff00;color:#c8ff00" aria-label="Volt"></button>
         <button class="swatch" data-accent="cyan" style="background:#00e5ff;color:#00e5ff" aria-label="Cyan"></button>
@@ -1175,10 +1217,10 @@
       <button class="hud-btn live-on" id="live-toggle-btn" title="Toggle Live Stream">
         <span class="led"></span><span id="live-lbl">LIVE</span>
       </button>
-      <span class="hud-stat">ROWS<strong id="row-counter">0</strong></span>
-      <span class="hud-stat">ASSETS<strong id="asset-counter">0</strong></span>
+      <span class="hud-stat"><span data-i18n="hudRows">ROWS</span><strong id="row-counter">0</strong></span>
+      <span class="hud-stat"><span data-i18n="hudAssets">ASSETS</span><strong id="asset-counter">0</strong></span>
       <span class="hud-stat" id="user-pill" style="display:none;"><strong id="user-name">--</strong> · <span id="user-role">--</span></span>
-      <button class="hud-btn" id="logout-btn" style="display:none;">LOGOUT</button>
+      <button class="hud-btn" id="logout-btn" style="display:none;" data-i18n="btnLogout">LOGOUT</button>
     </div>
   </header>
 
@@ -1186,16 +1228,16 @@
   <div class="command-bar app-hidden" id="command-bar">
     <div class="command-inner">
       <div class="selector-group" id="asset-selector-wrap">
-        <span class="selector-kicker">CELL / ASSET</span>
+        <span class="selector-kicker" data-i18n="lblCellAsset">CELL / ASSET</span>
         <div id="global-asset-chips" style="display:flex;gap:7px;flex-wrap:wrap;"></div>
       </div>
       <div class="selector-group" id="gw-selector-wrap" style="display:none;">
-        <span class="selector-kicker">EDGE NODE</span>
+        <span class="selector-kicker" data-i18n="lblEdgeNode">EDGE NODE</span>
         <div id="global-gw-chips" style="display:flex;gap:7px;flex-wrap:wrap;"></div>
       </div>
       <button class="uri-pill" id="active-uri-btn" title="Click to copy active URI / Topic">
         <span id="active-uri-text">spBv1.0/viraldi_stamping/DDATA/...</span>
-        <span class="copy-tag">COPY</span>
+        <span class="copy-tag" data-i18n="btnCopy">COPY</span>
       </button>
     </div>
   </div>
@@ -1213,15 +1255,15 @@
       </div>
       <form id="auth-form">
         <div class="auth-field">
-          <label for="auth-user">Username</label>
+          <label for="auth-user" data-i18n="lblUsername">Username</label>
           <input id="auth-user" type="text" autocomplete="username" required />
         </div>
         <div class="auth-field">
-          <label for="auth-pass">Password</label>
+          <label for="auth-pass" data-i18n="lblPassword">Password</label>
           <input id="auth-pass" type="password" autocomplete="current-password" required />
         </div>
         <div class="auth-field" id="auth-confirm-wrap" style="display:none;">
-          <label for="auth-confirm">Confirm Password</label>
+          <label for="auth-confirm" data-i18n="lblConfirmPassword">Confirm Password</label>
           <input id="auth-confirm" type="password" autocomplete="new-password" />
         </div>
         <button class="auth-submit" id="auth-submit-btn" type="submit">SIGN IN</button>
@@ -1241,7 +1283,7 @@
         <div class="spotlight-card reticle card">
           <span class="corner-tl"></span><span class="corner-br"></span>
           <div class="card-head">
-            <span class="label">Telemetry Waveform · 40 Samples</span>
+            <span class="label" data-i18n="lblWaveform">Telemetry Waveform · 40 Samples</span>
             <div class="legend">
               <span><i style="background:#ff9f1c"></i>TEMP °C (L)</span>
               <span><i style="background:var(--accent)"></i>VIB mm/s (R)</span>
@@ -1256,16 +1298,16 @@
 
         <div class="spotlight-card card">
           <div class="card-head">
-            <span class="label">Sparkplug B State Log</span>
+            <span class="label" data-i18n="lblStateLog">Sparkplug B State Log</span>
             <div class="mini-pills" id="event-filter-pills">
-              <button class="mini-pill active" data-ef="ALL">ALL</button>
+              <button class="mini-pill active" data-ef="ALL" data-i18n="filterAll">ALL</button>
               <button class="mini-pill" data-ef="BIRTH">BIRTH</button>
               <button class="mini-pill" data-ef="DEATH">DEATH</button>
             </div>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Cert</th><th>Asset</th><th>State</th><th>UTC</th></tr></thead>
+              <thead><tr><th data-i18n="thCert">Cert</th><th data-i18n="thAsset">Asset</th><th data-i18n="thState">State</th><th>UTC</th></tr></thead>
               <tbody id="events-body"></tbody>
             </table>
           </div>
@@ -1280,7 +1322,7 @@
       <div class="grid-even" style="margin-bottom:14px;">
         <div class="spotlight-card card">
           <div class="card-head">
-            <span class="label">Downtime Pareto</span>
+            <span class="label" data-i18n="lblPareto">Downtime Pareto</span>
             <span class="label" id="pareto-total-lbl">0s TOTAL</span>
           </div>
           <div id="pareto-chart"></div>
@@ -1288,7 +1330,7 @@
 
         <div class="spotlight-card card">
           <div class="card-head">
-            <span class="label">Multivariate Anomaly Score</span>
+            <span class="label" data-i18n="lblAnomalyScore">Multivariate Anomaly Score</span>
             <span id="ml-severity-pill" class="badge normal">NORMAL</span>
           </div>
           <div id="ml-panel"></div>
@@ -1299,13 +1341,13 @@
       <div class="spotlight-card reticle card" style="margin-bottom:14px;">
         <span class="corner-tl"></span><span class="corner-br"></span>
         <div class="card-head" style="flex-wrap:wrap;">
-          <span class="label">Failure Horizon Simulator (Instant What-If)</span>
+          <span class="label" data-i18n="lblWhatIf">Failure Horizon Simulator (Instant What-If)</span>
           <div class="mini-pills" id="whatif-presets">
-            <button class="mini-pill active" data-preset="sync">SYNC LIVE</button>
-            <button class="mini-pill" data-preset="nominal">NOMINAL</button>
-            <button class="mini-pill" data-preset="thermal">THERMAL SURGE</button>
-            <button class="mini-pill" data-preset="bearing">BEARING WEAR</button>
-            <button class="mini-pill" data-preset="overload">OVERLOAD</button>
+            <button class="mini-pill active" data-preset="sync" data-i18n="presetSync">SYNC LIVE</button>
+            <button class="mini-pill" data-preset="nominal" data-i18n="presetNominal">NOMINAL</button>
+            <button class="mini-pill" data-preset="thermal" data-i18n="presetThermal">THERMAL SURGE</button>
+            <button class="mini-pill" data-preset="bearing" data-i18n="presetBearing">BEARING WEAR</button>
+            <button class="mini-pill" data-preset="overload" data-i18n="presetOverload">OVERLOAD</button>
           </div>
         </div>
         <div class="grid-even">
@@ -1334,16 +1376,16 @@
       <!-- DOWNTIME CLASSIFICATION -->
       <div class="spotlight-card card">
         <div class="card-head" style="flex-wrap:wrap;">
-          <span class="label">Downtime Classification &amp; Audit Override</span>
+          <span class="label" data-i18n="lblDowntimeTitle">Downtime Classification &amp; Audit Override</span>
           <div class="mini-pills" id="dt-filter-pills">
-            <button class="mini-pill active" data-df="ALL">ALL</button>
+            <button class="mini-pill active" data-df="ALL" data-i18n="filterAll">ALL</button>
             <button class="mini-pill" data-df="FAULT">FAULT</button>
             <button class="mini-pill" data-df="IDLE">IDLE</button>
           </div>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Asset</th><th>Status</th><th>Category</th><th>Duration</th><th>UTC</th><th>Quick Tag / Override</th></tr></thead>
+            <thead><tr><th data-i18n="thAsset">Asset</th><th data-i18n="thStatus">Status</th><th data-i18n="thCategory">Category</th><th data-i18n="thDuration">Duration</th><th>UTC</th><th data-i18n="thOverride">Quick Tag / Override</th></tr></thead>
             <tbody id="downtime-body"></tbody>
           </table>
         </div>
@@ -1364,8 +1406,8 @@
 
         <div class="spotlight-card card">
           <div class="card-head">
-            <span class="label">Outbound IEC 62541 Frame</span>
-            <button class="quick-btn" id="copy-twin-btn">COPY JSON</button>
+            <span class="label" data-i18n="lblOutboundFrame">Outbound IEC 62541 Frame</span>
+            <button class="quick-btn" id="copy-twin-btn" data-i18n="btnCopyJson">COPY JSON</button>
           </div>
           <div class="terminal-box" id="twin-packet">{}</div>
         </div>
@@ -1386,8 +1428,8 @@
 
         <div class="spotlight-card card">
           <div class="card-head">
-            <span class="label">Decoded Protobuf Frame (~182 B Wire)</span>
-            <button class="quick-btn" id="copy-gw-btn">COPY PAYLOAD</button>
+            <span class="label" data-i18n="lblDecodedFrame">Decoded Protobuf Frame (~182 B Wire)</span>
+            <button class="quick-btn" id="copy-gw-btn" data-i18n="btnCopyPayload">COPY PAYLOAD</button>
           </div>
           <div class="terminal-box" id="gw-packet">{}</div>
         </div>
@@ -1396,10 +1438,254 @@
   </main>
 
   <script>
+    const I18N = {
+      en: {
+        tabTelemetry: "TELEMETRY",
+        tabIntel: "OEE & ML",
+        tabTwin: "DIGITAL TWIN",
+        tabGateway: "GATEWAY HMI",
+        hudRows: "ROWS",
+        hudAssets: "ASSETS",
+        btnLogout: "LOGOUT",
+        liveOn: "LIVE",
+        livePaused: "PAUSED",
+        lblCellAsset: "CELL / ASSET",
+        lblEdgeNode: "EDGE NODE",
+        btnCopy: "COPY",
+        btnCopyJson: "COPY JSON",
+        btnCopyPayload: "COPY PAYLOAD",
+        lblUsername: "Username",
+        lblPassword: "Password",
+        lblConfirmPassword: "Confirm Password",
+        authSetupMode: "FIRST-TIME SETUP (ADMIN)",
+        authLoginMode: "SESSION LOGIN",
+        authCreateAdmin: "CREATE ADMIN",
+        authSignIn: "SIGN IN",
+        errMismatch: "Passwords do not match.",
+        lblWaveform: "Telemetry Waveform · 40 Samples",
+        lblStateLog: "Sparkplug B State Log",
+        filterAll: "ALL",
+        thCert: "Cert",
+        thAsset: "Asset",
+        thState: "State",
+        thStatus: "Status",
+        thCategory: "Category",
+        thDuration: "Duration",
+        thOverride: "Quick Tag / Override",
+        lblPareto: "Downtime Pareto",
+        lblAnomalyScore: "Multivariate Anomaly Score",
+        lblWhatIf: "Failure Horizon Simulator (Instant What-If)",
+        presetSync: "SYNC LIVE",
+        presetNominal: "NOMINAL",
+        presetThermal: "THERMAL SURGE",
+        presetBearing: "BEARING WEAR",
+        presetOverload: "OVERLOAD",
+        lblDowntimeTitle: "Downtime Classification & Audit Override",
+        lblOutboundFrame: "Outbound IEC 62541 Frame",
+        lblDecodedFrame: "Decoded Protobuf Frame (~182 B Wire)",
+        kpiCycle: "Cycle",
+        kpiYield: "Production Yield",
+        kpiGoodReject: "GOOD / REJECT",
+        kpiThermal: "Thermal Envelope",
+        kpiVib: "Vibration RMS",
+        oeeGlobal: "Global OEE",
+        oeeAvail: "Availability",
+        oeePerf: "Performance",
+        oeeQual: "Quality",
+        btnApply: "APPLY",
+        ttfHours: "hours",
+        noTelemetry: "WAITING FOR OPC UA / SPARKPLUG B TELEMETRY",
+        noDowntime: "ZERO DOWNTIME RECORDED",
+        noMatchingEvents: "NO MATCHING EVENTS",
+        noDowntimeEvents: "NO DOWNTIME EVENTS",
+      },
+      pt: {
+        tabTelemetry: "TELEMETRIA",
+        tabIntel: "OEE & ML",
+        tabTwin: "GÊMEO DIGITAL",
+        tabGateway: "IHM GATEWAY",
+        hudRows: "REG.",
+        hudAssets: "ATIVOS",
+        btnLogout: "SAIR",
+        liveOn: "AO VIVO",
+        livePaused: "PAUSADO",
+        lblCellAsset: "CÉLULA / ATIVO",
+        lblEdgeNode: "NÓ EDGE",
+        btnCopy: "COPIAR",
+        btnCopyJson: "COPIAR JSON",
+        btnCopyPayload: "COPIAR PAYLOAD",
+        lblUsername: "Usuário",
+        lblPassword: "Senha",
+        lblConfirmPassword: "Confirmar Senha",
+        authSetupMode: "PRIMEIRO ACESSO (ADMIN)",
+        authLoginMode: "LOGIN DE SESSÃO",
+        authCreateAdmin: "CRIAR ADMIN",
+        authSignIn: "ENTRAR",
+        errMismatch: "As senhas não coincidem.",
+        lblWaveform: "Forma de Onda · 40 Amostras",
+        lblStateLog: "Log de Estado Sparkplug B",
+        filterAll: "TODOS",
+        thCert: "Cert",
+        thAsset: "Ativo",
+        thState: "Estado",
+        thStatus: "Status",
+        thCategory: "Categoria",
+        thDuration: "Duração",
+        thOverride: "Tag Rápida / Ajuste",
+        lblPareto: "Pareto de Paradas",
+        lblAnomalyScore: "Score de Anomalia",
+        lblWhatIf: "Simulador de Falha (What-If)",
+        presetSync: "SINCRONIZAR",
+        presetNominal: "NOMINAL",
+        presetThermal: "PICO TÉRMICO",
+        presetBearing: "ROLAMENTO",
+        presetOverload: "SOBRECARGA",
+        lblDowntimeTitle: "Classificação de Paradas & Auditoria",
+        lblOutboundFrame: "Frame OPC UA (IEC 62541)",
+        lblDecodedFrame: "Frame Protobuf Decodificado (~182 B)",
+        kpiCycle: "Ciclo",
+        kpiYield: "Rendimento",
+        kpiGoodReject: "BOAS / REFUGO",
+        kpiThermal: "Envelope Térmico",
+        kpiVib: "Vibração RMS",
+        oeeGlobal: "OEE Global",
+        oeeAvail: "Disponibilidade",
+        oeePerf: "Performance",
+        oeeQual: "Qualidade",
+        btnApply: "APLICAR",
+        ttfHours: "horas",
+        noTelemetry: "AGUARDANDO TELEMETRIA OPC UA / SPARKPLUG B",
+        noDowntime: "NENHUMA PARADA REGISTRADA",
+        noMatchingEvents: "NENHUM EVENTO ENCONTRADO",
+        noDowntimeEvents: "SEM EVENTOS DE PARADA",
+      },
+      es: {
+        tabTelemetry: "TELEMETRÍA",
+        tabIntel: "OEE & ML",
+        tabTwin: "GEMELO DIGITAL",
+        tabGateway: "HMI GATEWAY",
+        hudRows: "FILAS",
+        hudAssets: "ACTIVOS",
+        btnLogout: "SALIR",
+        liveOn: "EN VIVO",
+        livePaused: "PAUSADO",
+        lblCellAsset: "CELDA / ACTIVO",
+        lblEdgeNode: "NODO EDGE",
+        btnCopy: "COPIAR",
+        btnCopyJson: "COPIAR JSON",
+        btnCopyPayload: "COPIAR PAYLOAD",
+        lblUsername: "Usuario",
+        lblPassword: "Contraseña",
+        lblConfirmPassword: "Confirmar Contraseña",
+        authSetupMode: "PRIMER ACCESO (ADMIN)",
+        authLoginMode: "INICIO DE SESIÓN",
+        authCreateAdmin: "CREAR ADMIN",
+        authSignIn: "ENTRAR",
+        errMismatch: "Las contraseñas no coinciden.",
+        lblWaveform: "Forma de Onda · 40 Muestras",
+        lblStateLog: "Registro Sparkplug B",
+        filterAll: "TODOS",
+        thCert: "Cert",
+        thAsset: "Activo",
+        thState: "Estado",
+        thStatus: "Estado",
+        thCategory: "Categoría",
+        thDuration: "Duración",
+        thOverride: "Etiqueta / Ajuste",
+        lblPareto: "Pareto de Paradas",
+        lblAnomalyScore: "Índice de Anomalía",
+        lblWhatIf: "Simulador de Fallo (What-If)",
+        presetSync: "SINCRONIZAR",
+        presetNominal: "NOMINAL",
+        presetThermal: "PICO TÉRMICO",
+        presetBearing: "RODAMIENTO",
+        presetOverload: "SOBRECARGA",
+        lblDowntimeTitle: "Clasificación de Paradas y Auditoría",
+        lblOutboundFrame: "Trama OPC UA (IEC 62541)",
+        lblDecodedFrame: "Trama Protobuf Decodificada (~182 B)",
+        kpiCycle: "Ciclo",
+        kpiYield: "Rendimiento",
+        kpiGoodReject: "BUENAS / RECHAZO",
+        kpiThermal: "Entorno Térmico",
+        kpiVib: "Vibración RMS",
+        oeeGlobal: "OEE Global",
+        oeeAvail: "Disponibilidad",
+        oeePerf: "Rendimiento",
+        oeeQual: "Calidad",
+        btnApply: "APLICAR",
+        ttfHours: "horas",
+        noTelemetry: "ESPERANDO TELEMETRÍA OPC UA / SPARKPLUG B",
+        noDowntime: "SIN PARADAS REGISTRADAS",
+        noMatchingEvents: "SIN EVENTOS COINCIDENTES",
+        noDowntimeEvents: "SIN EVENTOS DE PARADA",
+      },
+      de: {
+        tabTelemetry: "TELEMETRIE",
+        tabIntel: "OEE & ML",
+        tabTwin: "ZWILLING",
+        tabGateway: "GATEWAY HMI",
+        hudRows: "ZEILEN",
+        hudAssets: "ANLAGEN",
+        btnLogout: "LOGOUT",
+        liveOn: "LIVE",
+        livePaused: "PAUSE",
+        lblCellAsset: "ZELLE / ANLAGE",
+        lblEdgeNode: "EDGE-KNOTEN",
+        btnCopy: "KOPIEREN",
+        btnCopyJson: "JSON KOPIEREN",
+        btnCopyPayload: "PAYLOAD KOPIEREN",
+        lblUsername: "Benutzername",
+        lblPassword: "Passwort",
+        lblConfirmPassword: "Passwort bestätigen",
+        authSetupMode: "ERSTEINRICHTUNG (ADMIN)",
+        authLoginMode: "SITZUNGS-LOGIN",
+        authCreateAdmin: "ADMIN ANLEGEN",
+        authSignIn: "ANMELDEN",
+        errMismatch: "Passwörter stimmen nicht überein.",
+        lblWaveform: "Signalverlauf · 40 Proben",
+        lblStateLog: "Sparkplug B Statuslog",
+        filterAll: "ALLE",
+        thCert: "Zert",
+        thAsset: "Anlage",
+        thState: "Status",
+        thStatus: "Status",
+        thCategory: "Kategorie",
+        thDuration: "Dauer",
+        thOverride: "Schnelltag / Korrektur",
+        lblPareto: "Stillstands-Pareto",
+        lblAnomalyScore: "Anomalie-Score",
+        lblWhatIf: "Ausfall-Simulator (What-If)",
+        presetSync: "LIVE SYNC",
+        presetNominal: "NOMINAL",
+        presetThermal: "HITZESPIKE",
+        presetBearing: "LAGER",
+        presetOverload: "ÜBERLAST",
+        lblDowntimeTitle: "Stillstandsklassifizierung & Audit",
+        lblOutboundFrame: "OPC UA Frame (IEC 62541)",
+        lblDecodedFrame: "Dekodiertes Protobuf (~182 B)",
+        kpiCycle: "Taktzeit",
+        kpiYield: "Ausbeute",
+        kpiGoodReject: "GUT / AUSSCHUSS",
+        kpiThermal: "Thermik",
+        kpiVib: "Vibration RMS",
+        oeeGlobal: "Gesamt-OEE",
+        oeeAvail: "Verfügbarkeit",
+        oeePerf: "Leistung",
+        oeeQual: "Qualität",
+        btnApply: "SETZEN",
+        ttfHours: "Std.",
+        noTelemetry: "WARTE AUF OPC UA / SPARKPLUG B TELEMETRIE",
+        noDowntime: "KEINE STILLSTÄNDE ERFASST",
+        noMatchingEvents: "KEINE EREIGNISSE GEFUNDEN",
+        noDowntimeEvents: "KEINE STILLSTÄNDE",
+      },
+    };
+
     const PORTS = { press_01: 4840, cnc_01: 4841, conveyor_01: 4842, robot_01: 4843 };
     const IDEAL_MS = { press_01: 1800, cnc_01: 2600, conveyor_01: 1000, robot_01: 2100 };
 
     const state = {
+      lang: "en",
       overview: null,
       oee: null,
       ml: null,
@@ -1416,6 +1702,37 @@
     let pollTimer = null;
     let whatIfTimer = null;
     let authMode = "login";
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+    }
+
+    function applyLang(lang) {
+      state.lang = I18N[lang] ? lang : "en";
+      document.documentElement.lang = state.lang === "pt" ? "pt-br" : state.lang;
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === state.lang));
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.dataset.i18n;
+        if (I18N[state.lang][key]) el.textContent = I18N[state.lang][key];
+      });
+      document.getElementById("live-lbl").textContent = state.live ? t("liveOn") : t("livePaused");
+      if (document.getElementById("auth-overlay").classList.contains("active")) {
+        document.getElementById("auth-mode-label").textContent = authMode === "setup" ? t("authSetupMode") : t("authLoginMode");
+        document.getElementById("auth-submit-btn").textContent = authMode === "setup" ? t("authCreateAdmin") : t("authSignIn");
+      }
+      try { localStorage.setItem("vigilia_lang", state.lang); } catch (_) {}
+      if (state.overview) renderAll();
+      if (state.oee) renderOee();
+      if (state.ml) renderMl();
+    }
+
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.addEventListener("click", () => applyLang(btn.dataset.lang));
+    });
+    try {
+      const savedLang = localStorage.getItem("vigilia_lang");
+      if (savedLang && I18N[savedLang]) state.lang = savedLang;
+    } catch (_) {}
 
     /* ─── Toast Helper ─────────────────────────────────────────────────────── */
     let toastTimer = null;
@@ -1477,7 +1794,7 @@
       const btn = document.getElementById("live-toggle-btn");
       btn.classList.toggle("live-on", state.live);
       btn.classList.toggle("live-paused", !state.live);
-      document.getElementById("live-lbl").textContent = state.live ? "LIVE" : "PAUSED";
+      document.getElementById("live-lbl").textContent = state.live ? t("liveOn") : t("livePaused");
       if (state.live) {
         fetchAll();
         showToast("LIVE STREAM RESUMED");
@@ -1901,7 +2218,7 @@
 
       if (!dev || !dev.latest) {
         document.getElementById("plant-matrix").innerHTML = "";
-        document.getElementById("kpi-grid").innerHTML = `<div class="spotlight-card card empty-state" style="grid-column:1/-1;">WAITING FOR OPC UA / SPARKPLUG B TELEMETRY</div>`;
+        document.getElementById("kpi-grid").innerHTML = `<div class="spotlight-card card empty-state" style="grid-column:1/-1;">${t("noTelemetry")}</div>`;
         document.getElementById("telemetry-chart").innerHTML = "";
         document.getElementById("events-body").innerHTML = "";
         document.getElementById("twin-svg-stage").innerHTML = `<div class="empty-state">NO TELEMETRY</div>`;
@@ -1971,25 +2288,25 @@
 
       document.getElementById("kpi-grid").innerHTML = `
         <div class="spotlight-card card">
-          <div class="card-head"><span class="label">${dev.device_id} · Cycle</span><span class="badge ${stCls}">${l.status}</span></div>
+          <div class="card-head"><span class="label">${dev.device_id} · ${t("kpiCycle")}</span><span class="badge ${stCls}">${l.status}</span></div>
           <div class="kpi-val">${cyc}<span class="kpi-unit">ms</span></div>
           <div class="micro-meter"><i style="width:${cycPct}%"></i></div>
           <div class="kpi-foot"><span>${deltaTxt}</span><span>${l.edge_node_id}</span></div>
         </div>
         <div class="spotlight-card card">
-          <div class="card-head"><span class="label">Production Yield</span><span class="label">${yieldPct}% FPY</span></div>
+          <div class="card-head"><span class="label">${t("kpiYield")}</span><span class="label">${yieldPct}% FPY</span></div>
           <div class="kpi-val">${good}<span style="color:var(--err);font-size:1.15rem;"> / ${bad}</span></div>
           <div class="micro-meter"><i style="width:${yieldPct}%;background:var(--ok)"></i></div>
-          <div class="kpi-foot"><span>GOOD / REJECT</span><span>TOTAL ${tot} PCS</span></div>
+          <div class="kpi-foot"><span>${t("kpiGoodReject")}</span><span>TOTAL ${tot} PCS</span></div>
         </div>
         <div class="spotlight-card card">
-          <div class="card-head"><span class="label">Thermal Envelope</span><span class="label">AVG ${tAvg}°C</span></div>
+          <div class="card-head"><span class="label">${t("kpiThermal")}</span><span class="label">AVG ${tAvg}°C</span></div>
           <div class="kpi-val" style="color:#ff9f1c;">${Number(l.temperature_c ?? 0).toFixed(1)}<span class="kpi-unit">°C</span></div>
           <div class="micro-meter"><i style="width:${tempPct.toFixed(0)}%;background:#ff9f1c"></i></div>
           <div class="kpi-foot"><span>PEAK ${tPeak}°C</span><span>IEC 62541</span></div>
         </div>
         <div class="spotlight-card card">
-          <div class="card-head"><span class="label">Vibration RMS</span><span class="label">ACCEL</span></div>
+          <div class="card-head"><span class="label">${t("kpiVib")}</span><span class="label">ACCEL</span></div>
           <div class="kpi-val" style="color:var(--accent);">${vibVal.toFixed(2)}<span class="kpi-unit">mm/s</span></div>
           <div class="micro-meter"><i style="width:${vibPct.toFixed(0)}%"></i></div>
           <div class="kpi-foot"><span>${vibZone}</span><span>RMS</span></div>
@@ -2015,7 +2332,7 @@
           <td><span class="badge ${(e.state || "").toLowerCase()}">${e.state}</span></td>
           <td>${time}</td>
         </tr>`;
-      }).join("") || `<tr><td colspan="4" class="empty-state" style="padding:20px;">NO MATCHING EVENTS</td></tr>`;
+      }).join("") || `<tr><td colspan="4" class="empty-state" style="padding:20px;">${t("noMatchingEvents")}</td></tr>`;
 
       // Tab 03: Digital Twin
       const port = PORTS[dev.device_id] || 4840;
@@ -2076,10 +2393,10 @@
       if (!dev) return;
 
       document.getElementById("oee-kpi-grid").innerHTML =
-        gaugeCard("Global OEE", dev.oee, "var(--accent)", dev.device_id, "TARGET ≥85%") +
-        gaugeCard("Availability", dev.availability, "#00e5ff", `${dev.run_minutes}m RUN`, `${dev.planned_minutes}m PLAN`) +
-        gaugeCard("Performance", dev.performance, "#00e676", "SPEEDEFF", "CAP 100%") +
-        gaugeCard("Quality", dev.quality, "#ff9f1c", `${dev.good_parts} OK`, `${dev.bad_parts} NG`);
+        gaugeCard(t("oeeGlobal"), dev.oee, "var(--accent)", dev.device_id, "TARGET ≥85%") +
+        gaugeCard(t("oeeAvail"), dev.availability, "#00e5ff", `${dev.run_minutes}m RUN`, `${dev.planned_minutes}m PLAN`) +
+        gaugeCard(t("oeePerf"), dev.performance, "#00e676", "SPEEDEFF", "CAP 100%") +
+        gaugeCard(t("oeeQual"), dev.quality, "#ff9f1c", `${dev.good_parts} OK`, `${dev.bad_parts} NG`);
 
       const pareto = data.pareto || [];
       const totalSec = pareto.reduce((acc, p) => acc + Number(p.seconds || 0), 0);
@@ -2099,7 +2416,7 @@
               <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, (p.seconds / maxSec) * 100).toFixed(1)}%"></div></div>
             </div>`;
           }).join("")
-        : `<div class="empty-state">ZERO DOWNTIME RECORDED</div>`;
+        : `<div class="empty-state">${t("noDowntime")}</div>`;
 
       const reasons = data.valid_reasons || ["SETUP", "MATERIAL_SHORTAGE", "MAINTENANCE", "ADJUSTMENT", "BREAKDOWN", "MICROSTOP"];
       const dts = (data.downtimes || []).filter(d => state.dtFilter === "ALL" ? true : d.status === state.dtFilter);
@@ -2118,11 +2435,11 @@
               <button class="quick-btn" onclick="quickClassify('${d.event_id}','SETUP')">SETUP</button>
               <button class="quick-btn" onclick="quickClassify('${d.event_id}','MAINTENANCE')">MAINT</button>
               <select class="ctrl-select" id="sel-${d.event_id}">${opts}</select>
-              <button class="quick-btn" onclick="classifyStop('${d.event_id}')">APPLY</button>
+              <button class="quick-btn" onclick="classifyStop('${d.event_id}')">${t("btnApply")}</button>
             </div>
           </td>
         </tr>`;
-      }).join("") || `<tr><td colspan="6" class="empty-state" style="padding:20px;">NO DOWNTIME EVENTS</td></tr>`;
+      }).join("") || `<tr><td colspan="6" class="empty-state" style="padding:20px;">${t("noDowntimeEvents")}</td></tr>`;
     }
 
     function renderMl() {
@@ -2232,7 +2549,7 @@
               <span class="label">ESTIMATED TTF · ${out.device_id}</span>
               <span class="badge ${sev}">${out.severity}</span>
             </div>
-            <div class="kpi-val" style="color:${col};font-size:2.65rem;margin-top:4px;">${out.estimated_ttf_hours}<span class="kpi-unit">hours</span></div>
+            <div class="kpi-val" style="color:${col};font-size:2.65rem;margin-top:4px;">${out.estimated_ttf_hours}<span class="kpi-unit">${t("ttfHours")}</span></div>
             <div class="micro-meter" style="height:6px;margin-top:14px;"><i style="width:${rulPct.toFixed(1)}%;background:${col}"></i></div>
           </div>
           <div>
@@ -2291,14 +2608,14 @@
       document.getElementById("auth-overlay").classList.add("active");
       document.getElementById("auth-error").textContent = "";
       if (mode === "setup") {
-        document.getElementById("auth-mode-label").textContent = "FIRST-TIME SETUP (ADMIN)";
+        document.getElementById("auth-mode-label").textContent = t("authSetupMode");
         document.getElementById("auth-confirm-wrap").style.display = "block";
-        document.getElementById("auth-submit-btn").textContent = "CREATE ADMIN";
+        document.getElementById("auth-submit-btn").textContent = t("authCreateAdmin");
         document.getElementById("auth-pass").setAttribute("autocomplete", "new-password");
       } else {
-        document.getElementById("auth-mode-label").textContent = "SESSION LOGIN";
+        document.getElementById("auth-mode-label").textContent = t("authLoginMode");
         document.getElementById("auth-confirm-wrap").style.display = "none";
-        document.getElementById("auth-submit-btn").textContent = "SIGN IN";
+        document.getElementById("auth-submit-btn").textContent = t("authSignIn");
         document.getElementById("auth-pass").setAttribute("autocomplete", "current-password");
       }
     }
@@ -2343,7 +2660,7 @@
 
       if (authMode === "setup") {
         const confirmPw = document.getElementById("auth-confirm").value;
-        if (password !== confirmPw) { errEl.textContent = "Passwords do not match."; return; }
+        if (password !== confirmPw) { errEl.textContent = t("errMismatch"); return; }
         const res = await fetch("/api/v1/auth/setup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -2398,6 +2715,7 @@
       else unlockDashboard(status.username, status.role);
     }
 
+    applyLang(state.lang);
     boot();
   </script>
 </body>

@@ -26,7 +26,8 @@ mosquitto/log/
 mosquitto/config/passwd
 
 # IDEs / OS
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 .idea/
 .DS_Store
 Thumbs.db

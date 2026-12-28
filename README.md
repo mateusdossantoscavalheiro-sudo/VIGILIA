@@ -1,5 +1,10 @@
 # VIGILIA — Industrial Unified Namespace (UNS), Digital Twin & Predictive MES
 
+![i18n](https://img.shields.io/badge/i18n-EN%20%7C%20PT--BR%20%7C%20ES%20%7C%20DE-c8ff00?style=flat-square&labelColor=07080b)
+![OPC UA](https://img.shields.io/badge/OPC%20UA-IEC%2062541-00e5ff?style=flat-square&labelColor=07080b)
+![Sparkplug B](https://img.shields.io/badge/Sparkplug%20B-3.0%20Protobuf-00e676?style=flat-square&labelColor=07080b)
+![Docker](https://img.shields.io/badge/Docker%20Compose-Purdue%20ot__net%20%2F%20it__net-38bdf8?style=flat-square&labelColor=07080b)
+
 **VIGILIA** is an end-to-end **OT/IT industrial telemetry, supervision, and predictive intelligence ecosystem** built around the **Unified Namespace (UNS)** architecture. It simulates shop-floor assets over **OPC UA**, converts and publishes state-aware binary payloads via **MQTT Sparkplug B (Protobuf)**, persists time-series data in **SQLite (WAL mode)**, calculates real-time **OEE & Downtime Pareto**, runs **Machine Learning anomaly detection & Time-to-Failure (TTF) simulations**, and serves a hardened **FastAPI Dark HUD** ready for secure **HTTPS remote access**.
 
 > **Reference Standards:** ISA-95 (IEC 62264) · OPC UA (IEC 62541) · MQTT Sparkplug B 3.0 (ISO/IEC 20922 / Protobuf) · ISO 22400 (OEE) · Purdue / IEC 62443 (Network & Access Segmentation)
@@ -246,7 +251,19 @@ docker compose logs -f
 
 ---
 
-### Mode 2 — Native Execution (No Docker, Low-RAM Friendly)
+### Mode 3 — VS Code One-Click Tasks (Recommended for Local Dev)
+
+The repository includes a pre-configured [`.vscode/tasks.json`](.vscode/tasks.json) that opens dedicated terminals automatically in parallel:
+
+1. Open the `VIGILIA` folder in **VS Code**.
+2. Press **`Ctrl+Shift+P`** → type **`Tasks: Run Task`** → choose:
+   - **`VIGILIA: Start Minimal Mode (4 Terminals)`** — starts `press_01`, `line_01_gw`, `historian`, and `dashboard` (low RAM).
+   - **`VIGILIA: Start Full Plant (8 Terminals)`** — starts all **4 OPC UA simulators**, both **Edge Gateways**, `historian`, and `dashboard`.
+3. Open **http://127.0.0.1:8000** in your browser.
+
+---
+
+### Mode 2 — Native Execution (Manual Terminals, No Docker)
 
 No Docker, PostgreSQL, or C++ build tools are required. Everything runs natively with **Python 3.10+**.
 

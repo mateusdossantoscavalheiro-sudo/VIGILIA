@@ -1,0 +1,95 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "OT: Simulator press_01 (:4840)",
+      "type": "shell",
+      "command": "python simulator/machine_sim.py --id press_01 --port 4840",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": false }
+    },
+    {
+      "label": "OT: Simulator cnc_01 (:4841)",
+      "type": "shell",
+      "command": "python simulator/machine_sim.py --id cnc_01 --port 4841",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": false }
+    },
+    {
+      "label": "OT: Simulator conveyor_01 (:4842)",
+      "type": "shell",
+      "command": "python simulator/machine_sim.py --id conveyor_01 --port 4842",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": false }
+    },
+    {
+      "label": "OT: Simulator robot_01 (:4843)",
+      "type": "shell",
+      "command": "python simulator/machine_sim.py --id robot_01 --port 4843",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": false }
+    },
+    {
+      "label": "Edge: Gateway line_01_gw",
+      "type": "shell",
+      "command": "python edge-gateway/gateway.py --node line_01_gw --broker broker.hivemq.com --port 1883",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": false }
+    },
+    {
+      "label": "Edge: Gateway line_02_gw",
+      "type": "shell",
+      "command": "python edge-gateway/gateway.py --node line_02_gw --broker broker.hivemq.com --port 1883",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": false }
+    },
+    {
+      "label": "IT: Historian Ingestor",
+      "type": "shell",
+      "command": "python historian-ingestor/ingestor.py --broker broker.hivemq.com --port 1883",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": false }
+    },
+    {
+      "label": "IT: Web Dashboard HUD (:8000)",
+      "type": "shell",
+      "command": "python dashboard/app.py",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": false }
+    },
+    {
+      "label": "VIGILIA: Start Minimal Mode (4 Terminals)",
+      "dependsOrder": "parallel",
+      "dependsOn": [
+        "OT: Simulator press_01 (:4840)",
+        "Edge: Gateway line_01_gw",
+        "IT: Historian Ingestor",
+        "IT: Web Dashboard HUD (:8000)"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "VIGILIA: Start Full Plant (8 Terminals)",
+      "dependsOrder": "parallel",
+      "dependsOn": [
+        "OT: Simulator press_01 (:4840)",
+        "OT: Simulator cnc_01 (:4841)",
+        "OT: Simulator conveyor_01 (:4842)",
+        "OT: Simulator robot_01 (:4843)",
+        "Edge: Gateway line_01_gw",
+        "Edge: Gateway line_02_gw",
+        "IT: Historian Ingestor",
+        "IT: Web Dashboard HUD (:8000)"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
