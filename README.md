@@ -498,6 +498,26 @@ When `press_01` is stopped abruptly, `line_01_gw` detects the dropped OPC UA soc
 | :---: | :---: | :---: |
 | ![HUD Telemetry](docs/evidence/04_hud_telemetry_offline.jpg) | ![Auth Login Gate](docs/evidence/05_auth_login_gate.png) | ![Tunnel Offline](docs/evidence/06_tunnel_offline_1033.png) |
 
+### Ecosystem Integration — AETHER (CMMS)
+
+**VIGILIA** integrates live with **AETHER** (*CMMS & Reliability Suite*) over the same MQTT broker (`spBv1.0/viraldi_stamping/DDATA/+/+` and `spBv1.0/viraldi_stamping/DDEATH/+/+`):
+
+```env
+# Native mode (no Docker) — AETHER .env
+MQTT_ENABLED=true
+MQTT_BROKER_HOST=broker.hivemq.com
+MQTT_BROKER_PORT=1883
+MQTT_USERNAME=
+MQTT_PASSWORD=
+```
+
+*(In Docker Compose mode, point AETHER to `127.0.0.1:1883` with an `aether_cmms` Mosquitto ACL user granted `read` on `DDATA`/`DDEATH` and `write` on `uns/viraldi_stamping/aether/#`.)*
+
+**Validated live:** every simulated `FAULT` on `press_01` was captured in real time by **AETHER**, automatically opening `MWO-2026-0007` (`CRITICAL` · `HIGH_VIB_NORMAL_TEMP` · `RPN 140`) and updating the Reliability Scorecard (`3 Failures`).
+
+![VIGILIA and AETHER live integration](docs/evidence/07_vigilia_aether_live.png)
+*Left: VIGILIA // UNS detecting live `press_01` `FAULT` events. Right: AETHER automatically creating `MWO-2026-0007` and updating MTBF/MTTR/Failures in real time.*
+
 ---
 
 ## 11. Troubleshooting
