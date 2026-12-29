@@ -89,7 +89,7 @@ sequenceDiagram
     participant HUD as FastAPI + Browser HUD
 
     GW->>Broker: Connect (LWT armed = NDEATH) & publish NBIRTH
-    Loop Every 2 seconds
+    Loop Every 6 seconds
         Sim->>Sim: Update cycle, parts, temp, vibration, status
         GW->>Sim: Read OPC UA nodes (urn:viraldi:stamping:*)
         Alt First successful read
@@ -435,6 +435,8 @@ For quick testing without extra installs, the commands in Section 4 use `broker.
    - `gw_line02`: write-only to `spBv1.0/viraldi_stamping/{NBIRTH,NDEATH,DBIRTH,DDEATH,DDATA}/line_02_gw/#`
    - `historian_ro`: read-only on `spBv1.0/viraldi_stamping/#`
    - `dashboard_ro`: read-only on `spBv1.0/viraldi_stamping/#` and `uns/viraldi_stamping/#`
+   - `vectis_ems`: read on `spBv1.0/viraldi_stamping/#` and write on `uns/viraldi_stamping/vectis/#`
+   - `sim_loadshed`: read-only on `uns/viraldi_stamping/vectis/loadshed/#`
 3. **Connecting Gateways & Historian with Auth + TLS:**
    ```powershell
    $env:MQTT_USER="gw_line01"
@@ -474,6 +476,7 @@ For quick testing without extra installs, the commands in Section 4 use `broker.
 | `AUTH_DB` | `vigilia_auth.db` | SQLite path for users, sessions, and audit logs. |
 | `VIGILIA_COOKIE_SECURE` | `false` | Adds `Secure` flag to session cookies (enable for HTTPS tunnels). |
 | `VIGILIA_SESSION_TTL_HOURS` | `24` | Session validity duration in hours. |
+| `SIM_INTERVAL` / `GW_INTERVAL` | `6.0` / `6.0` | Simulator and Edge Gateway loop intervals in seconds (configurable via `--interval`). |
 | `MQTT_BROKER` / `MQTT_PORT` | `broker.hivemq.com` / `1883` | Default MQTT broker host and port. |
 | `SPB_GROUP_ID` | `viraldi_stamping` | ISA-95 Sparkplug B `group_id`. |
 | `SPB_EDGE_NODE_ID` | `line_01_gw` | Default `edge_node_id` for the gateway. |
@@ -517,6 +520,43 @@ MQTT_PASSWORD=
 
 ![VIGILIA and AETHER live integration](docs/evidence/07_vigilia_aether_live.png)
 *Left: VIGILIA // UNS detecting live `press_01` `FAULT` events. Right: AETHER automatically creating `MWO-2026-0007` and updating MTBF/MTTR/Failures in real time.*
+
+### Ecosystem Integration — VECTIS (EMS Load Shedding)
+
+Each OPC UA simulator (`simulator/machine_sim.py`) subscribes to closed-loop **Load Shedding** commands from **VECTIS** (*Energy Management System*) without affecting the AETHER/Historian Sparkplug B pipeline:
+
+- **Topic:** `uns/viraldi_stamping/vectis/loadshed/{machine_id}`
+- **Optional CLI flags:** `--broker` (default `MQTT_BROKER` / `broker.hivemq.com`) and `--mqtt-port` (default `MQTT_PORT` / `1883`)
+- **Payload contract (JSON):**
+  ```json
+  {
+    "timestamp": "2026-12-28T23:55:00Z",
+    "source": "VECTIS_EMS_v1",
+    "window_id": "win-2026-01",
+    "asset_id": "conveyor_01",
+    "action": "SHED",
+    "reason": "PROJECTED_DEMAND_EXCEEDS_THRESHOLD",
+    "projected_kw": 138.4,
+    "contract_limit_kw": 130.0,
+    "kw_relieved": 11.2
+  }
+  ```
+- **Behavior:**
+  - `SHED`: locks the asset in `IDLE` (`is_shed = True`, stops part counters, `cycle_time_ms = 0`, low vibration `~0.15 mm/s`) and prevents random loop transitions back to `RUN`.
+  - `RESTORE`: clears `is_shed = False` and immediately resumes `RUN`.
+- **Mosquitto ACL (`mosquitto/config/acl.conf` & `docker-compose.yml`):**
+  - `vectis_ems`: `read spBv1.0/viraldi_stamping/#` and `write uns/viraldi_stamping/vectis/#`
+  - `sim_loadshed`: `read uns/viraldi_stamping/vectis/loadshed/#` (used by containerized simulators on `ot_net`)
+
+### Full 3-System Live Validation (`VIGILIA` + `VECTIS` + `AETHER`)
+
+All three systems operate simultaneously over the same **Viraldi Stamping** assets (`press_01`, `cnc_01`, `conveyor_01`, `robot_01`) — **VIGILIA** drives OPC UA/Sparkplug B telemetry, **VECTIS** monitors real-time kW demand and triggers `SHED`/`RESTORE` load shedding (`VIGILIA: SYNC ON`), and **AETHER** automatically opens prioritized `CRITICAL` maintenance work orders on every fault:
+
+![VIGILIA, VECTIS and AETHER live sync — conveyor_01 FAULT](docs/evidence/08_trio_conveyor_fault.jpg)
+*`conveyor_01` enters `FAULT` (`5.89 mm/s`) in **VIGILIA** → **VECTIS** instantly drops its load to `0.3 kW` (`VIGILIA: SYNC ON`) → **AETHER** auto-opens `MWO-2026-0023` (`CRITICAL`, `HIGH_VIB_NORMAL_TEMP`, `RPN 140`).*
+
+![VIGILIA, VECTIS and AETHER live sync — cnc_01 FAULT and robot_01 IDLE](docs/evidence/09_trio_cnc_fault.jpg)
+*`cnc_01` enters `FAULT` (`68.3 °C`, `6.19 mm/s`, `cycle=0ms`) and `robot_01` switches to `IDLE` in **VIGILIA** → **VECTIS** updates loads in real time (`0.9 kW` / `3.6 kW`) → **AETHER** auto-opens `MWO-2026-0022` (`CRITICAL`, `RPN 140`).*
 
 ---
 

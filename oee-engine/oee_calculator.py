@@ -5,6 +5,7 @@ classification, and Pareto loss rankings from the Historian SQLite database.
 """
 
 from datetime import datetime, timezone
+import os
 import sqlite3
 
 IDEAL_CYCLE_MS = {
@@ -102,7 +103,7 @@ def compute_oee_summary(conn: sqlite3.Connection) -> dict:
             if idx + 1 < len(rows):
                 dt = max(0.0, min(60.0, _parse_ts(rows[idx + 1]["ts_utc"]) - t_cur))
             else:
-                dt = 2.0  # nominal sampling interval for the last sample
+                dt = float(os.getenv("GW_INTERVAL", "6.0"))  # nominal sampling interval for the last sample
 
             status = (row["status"] or "RUN").upper()
             total_planned_s += dt

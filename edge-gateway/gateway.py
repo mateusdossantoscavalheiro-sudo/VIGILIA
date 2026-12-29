@@ -52,7 +52,7 @@ class SparkplugGateway:
         group_id: str,
         edge_node_id: str,
         machines: list[dict],
-        interval: float = 2.0,
+        interval: float = 6.0,
         username: str | None = None,
         password: str | None = None,
     ) -> None:
@@ -168,7 +168,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--port", type=int, default=int(os.getenv("MQTT_PORT", "1883")), help="MQTT broker port")
     parser.add_argument("--group", default=os.getenv("SPB_GROUP_ID", "viraldi_stamping"), help="ISA-95 group_id")
     parser.add_argument("--node", default=os.getenv("SPB_EDGE_NODE_ID", "line_01_gw"), help="edge_node_id")
-    parser.add_argument("--interval", type=float, default=float(os.getenv("GW_INTERVAL", "2.0")), help="Interval (s)")
+    parser.add_argument("--interval", type=float, default=float(os.getenv("GW_INTERVAL", "6.0")), help="Interval (s)")
     parser.add_argument("--user", default=os.getenv("MQTT_USER"), help="MQTT username (optional)")
     parser.add_argument("--password", default=os.getenv("MQTT_PASS") or os.getenv("MQTT_PASSWORD"), help="MQTT password (optional)")
     return parser.parse_args()

@@ -2639,7 +2639,7 @@
     function startPolling() {
       stopPolling();
       fetchAll().then(() => syncSlidersToLive());
-      pollTimer = setInterval(() => { if (state.live) fetchAll(); }, 2500);
+      pollTimer = setInterval(() => { if (state.live) fetchAll(); }, 5000);
     }
 
     async function apiFetch(url, options = {}) {

@@ -12,6 +12,12 @@ services:
       MACHINE_ID: press_01
       OPCUA_HOST: 0.0.0.0
       OPCUA_PORT: "4840"
+      SIM_INTERVAL: ${SIM_INTERVAL:-6.0}
+      SPB_GROUP_ID: ${SPB_GROUP_ID:-viraldi_stamping}
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: sim_loadshed
+      MQTT_PASS: ${MQTT_SIM_PASS:-vigilia_sim_secret}
     networks:
       - ot_net
 
@@ -23,6 +29,12 @@ services:
       MACHINE_ID: cnc_01
       OPCUA_HOST: 0.0.0.0
       OPCUA_PORT: "4841"
+      SIM_INTERVAL: ${SIM_INTERVAL:-6.0}
+      SPB_GROUP_ID: ${SPB_GROUP_ID:-viraldi_stamping}
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: sim_loadshed
+      MQTT_PASS: ${MQTT_SIM_PASS:-vigilia_sim_secret}
     networks:
       - ot_net
 
@@ -34,6 +46,12 @@ services:
       MACHINE_ID: conveyor_01
       OPCUA_HOST: 0.0.0.0
       OPCUA_PORT: "4842"
+      SIM_INTERVAL: ${SIM_INTERVAL:-6.0}
+      SPB_GROUP_ID: ${SPB_GROUP_ID:-viraldi_stamping}
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: sim_loadshed
+      MQTT_PASS: ${MQTT_SIM_PASS:-vigilia_sim_secret}
     networks:
       - ot_net
 
@@ -45,6 +63,12 @@ services:
       MACHINE_ID: robot_01
       OPCUA_HOST: 0.0.0.0
       OPCUA_PORT: "4843"
+      SIM_INTERVAL: ${SIM_INTERVAL:-6.0}
+      SPB_GROUP_ID: ${SPB_GROUP_ID:-viraldi_stamping}
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: sim_loadshed
+      MQTT_PASS: ${MQTT_SIM_PASS:-vigilia_sim_secret}
     networks:
       - ot_net
 
@@ -60,6 +84,8 @@ services:
       MQTT_GW2_PASS: ${MQTT_GW2_PASS:-vigilia_gw2_secret}
       MQTT_HIST_PASS: ${MQTT_HIST_PASS:-vigilia_hist_secret}
       MQTT_DASH_PASS: ${MQTT_DASH_PASS:-vigilia_dash_secret}
+      MQTT_VECTIS_PASS: ${MQTT_VECTIS_PASS:-vigilia_vectis_secret}
+      MQTT_SIM_PASS: ${MQTT_SIM_PASS:-vigilia_sim_secret}
     volumes:
       - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - ./mosquitto/config/acl.conf:/mosquitto/config/acl.conf:ro
@@ -70,11 +96,14 @@ services:
         mosquitto_passwd -b /mosquitto/config/passwd gw_line02 \"$$MQTT_GW2_PASS\" &&
         mosquitto_passwd -b /mosquitto/config/passwd historian_ro \"$$MQTT_HIST_PASS\" &&
         mosquitto_passwd -b /mosquitto/config/passwd dashboard_ro \"$$MQTT_DASH_PASS\" &&
+        mosquitto_passwd -b /mosquitto/config/passwd vectis_ems \"$$MQTT_VECTIS_PASS\" &&
+        mosquitto_passwd -b /mosquitto/config/passwd sim_loadshed \"$$MQTT_SIM_PASS\" &&
         chmod 0700 /mosquitto/config/passwd &&
         chown mosquitto:mosquitto /mosquitto/config/passwd &&
         exec /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
       "
     networks:
+      - ot_net
       - it_net
 
   # ─── Edge Layer: Protocol Convergence (bridges ot_net -> it_net) ───────────
@@ -89,6 +118,7 @@ services:
     environment:
       SPB_GROUP_ID: ${SPB_GROUP_ID:-viraldi_stamping}
       SPB_EDGE_NODE_ID: line_01_gw
+      GW_INTERVAL: ${GW_INTERVAL:-6.0}
       MQTT_BROKER: mosquitto
       MQTT_PORT: "1883"
       MQTT_USER: gw_line01
@@ -110,6 +140,7 @@ services:
     environment:
       SPB_GROUP_ID: ${SPB_GROUP_ID:-viraldi_stamping}
       SPB_EDGE_NODE_ID: line_02_gw
+      GW_INTERVAL: ${GW_INTERVAL:-6.0}
       MQTT_BROKER: mosquitto
       MQTT_PORT: "1883"
       MQTT_USER: gw_line02
