@@ -570,3 +570,60 @@ All three systems operate simultaneously over the same **Viraldi Stamping** asse
   Clicking inside a Windows PowerShell console selects text (QuickEdit mode) and pauses stdout. Click the terminal and press `Enter` (or `Esc`) to resume output.
 - **Resetting telemetry or user accounts from scratch:**  
   Stop the processes and delete `vigilia_historian.db*` (to clear telemetry) or `vigilia_auth.db*` (to re-trigger First-Time Admin Setup). Both are git-ignored and recreated automatically on next run.
+
+---
+
+## 12. Ecosystem Integration — NEXUS (Level 4 Order Orchestrator & APS)
+
+**VIGILIA** acts as a **strict read-only plant-health context provider** for **NEXUS** (*Level 4 Order Orchestrator & APS*). No changes to `VIGILIA` code, OPC UA simulators, Sparkplug B topics, or databases are required.
+
+### How the 3 Systems Connect (Zero Port Collisions)
+
+| System | Role | Port |
+| :--- | :--- | :--- |
+| **VIGILIA** | Read-only health context (`GET /api/v1/overview`, `/api/v1/oee`, `/api/v1/ml/anomaly`) | `127.0.0.1:8000` |
+| **PRAXIS** | Execution engine (receives work orders, returns `OK`/`NOK` truth) | `127.0.0.1:8003` |
+| **NEXUS** | Order intake (`.txt`), risk-based batch splitting, auto-rework & receipts | `127.0.0.1:8050` |
+
+### Step-by-Step Integration (Windows PowerShell)
+
+1. **Start `VIGILIA` on port `8000`:**
+   - Open `VIGILIA` in VS Code and run **`VIGILIA: Start Minimal Mode`** or **`VIGILIA: Start Full Plant`** (or run Docker Compose).
+   - Open **`http://127.0.0.1:8000`**, complete First-Time Admin Setup if you have not already, and note the `VIGILIA` username & password.
+2. **Start `PRAXIS` on port `8003`:**
+   - Inside `PRAXIS`, press **`Ctrl + Shift + B`** (`PRAXIS: Start All`) or run:
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File .\start_local.ps1
+     ```
+   - Open **`http://127.0.0.1:8003/local-admin`** and create a user for NEXUS (for example, `nexus_bot` with role `operator`).
+3. **Configure `NEXUS/.env`:**
+   ```powershell
+   cd ..\NEXUS
+   Copy-Item .env.example .env
+   ```
+   Edit `NEXUS\.env` and fill in:
+   ```env
+   VIGILIA_API_URL=http://127.0.0.1:8000
+   VIGILIA_USERNAME=your_vigilia_username
+   VIGILIA_PASSWORD=your_vigilia_password
+   VIGILIA_TIMEOUT_SEC=1.5
+
+   PRAXIS_API_URL=http://127.0.0.1:8003
+   PRAXIS_USERNAME=nexus_bot
+   PRAXIS_PASSWORD=your_praxis_password
+   PRAXIS_MOCK_ENABLED=false
+   PRAXIS_POLL_INTERVAL_SEC=2.0
+   ```
+   *(NEXUS caches and reuses the `vigilia_session` cookie to stay well within VIGILIA's 5/min login rate limit, and automatically falls back to `NOMINAL` risk if VIGILIA is offline.)*
+4. **Verify connectivity (read-only check):**
+   ```powershell
+   python scripts\verify_live_integration.py
+   ```
+   Confirm `VIGILIA`, `PRAXIS`, and `NEXUS` report `[OK]` and `source_status=LIVE`.
+5. **Run NEXUS and dispatch a test order:**
+   ```powershell
+   python dashboard\app.py
+   ```
+   Open **`http://127.0.0.1:8050`**, upload `examples\order_live_smoke.txt` (`PED-2026-LIVE`, `4 pcs`, `REC-FUR-01`), and click **Dispatch**. NEXUS reads `VIGILIA` health (`LIVE`), sends the OP to `PRAXIS`, tracks progress, triggers auto-rework on scrap, and issues an immutable Fulfillment Receipt (JSON + printable HTML/PDF).
+
+**Validated live:** `NEXUS` matched all 4 `VIGILIA` assets (`cnc_01`, `conveyor_01`, `press_01`, `robot_01`) side-by-side in read-only mode (`OEE`, `anomaly_score`, temperature, and vibration) to drive risk-aware planning, dispatched `PED-2026-LIVE` to `PRAXIS` as `OP-0034`, and issued immutable receipt `RCP-PED-2026-LIVE` (`4/4 OK`, `0 NOK`, `LIVE` health context).
